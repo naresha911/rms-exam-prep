@@ -277,7 +277,7 @@ export default function PaperDetailScreen() {
     );
 
     return (
-        <SafeAreaView style={styles.screen} edges={["top"]}>
+        <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
             <View style={[layout.row, styles.header]}>
                 <Pressable
                     onPress={() => router.back()}
