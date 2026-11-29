@@ -199,91 +199,6 @@ function createStyles(colors: ColorPalette) {
       overflow: "hidden" as const,
       padding: 4,
     },
-    actionPressable: { width: "100%" as const },
-    actionButton: {
-      width: "100%" as const,
-      height: 44,
-      minHeight: 44,
-      borderRadius: BORDER_RADIUS.full,
-      borderBottomWidth: 3,
-      flexDirection: "row" as const,
-      alignItems: "center" as const,
-      justifyContent: "center" as const,
-      paddingHorizontal: SPACING[5],
-    },
-    actionButtonPrimary: {
-      backgroundColor: colors.primary,
-      borderBottomColor: colors.onPrimaryFixedVariant,
-    },
-    actionButtonText: {
-      color: colors.onPrimary,
-      fontFamily: TYPOGRAPHY.fontFamily.bold,
-      fontSize: 15,
-    },
-    resumeCard: {
-      position: "relative" as const,
-      padding: SPACING[4],
-      borderRadius: BORDER_RADIUS.xl,
-      borderWidth: 1,
-      borderColor: colors.surfaceContainer,
-      backgroundColor: colors.surfaceContainerLowest,
-      gap: 14,
-      overflow: "hidden" as const,
-      ...SHADOWS.sm,
-    },
-    resumeAccent: {
-      position: "absolute" as const,
-      left: 0,
-      top: 0,
-      bottom: 0,
-      width: 6,
-      backgroundColor: colors.primary,
-    },
-    resumeTopRow: {
-      flexDirection: "row" as const,
-      alignItems: "center" as const,
-      gap: 12,
-      paddingLeft: 8,
-    },
-    resumeIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: BORDER_RADIUS.lg,
-      alignItems: "center" as const,
-      justifyContent: "center" as const,
-      backgroundColor: colors.primaryFixed,
-    },
-    resumeCopy: { flex: 1 },
-    resumeLabel: {
-      color: colors.primary,
-      fontFamily: TYPOGRAPHY.fontFamily.bold,
-      fontSize: 10,
-      letterSpacing: 0.8,
-    },
-    resumeTitle: {
-      color: colors.onSurface,
-      fontFamily: TYPOGRAPHY.fontFamily.extrabold,
-      fontSize: 16,
-      marginTop: 2,
-    },
-    resumeProgress: {
-      color: colors.onSurfaceVariant,
-      fontFamily: TYPOGRAPHY.fontFamily.regular,
-      fontSize: 12,
-      marginTop: 2,
-    },
-    resumeBottom: { paddingLeft: 8, gap: 10 },
-    progressTrack: {
-      height: 6,
-      backgroundColor: colors.surfaceContainer,
-      borderRadius: BORDER_RADIUS.full,
-      overflow: "hidden" as const,
-    },
-    progressFill: {
-      height: "100%" as const,
-      backgroundColor: colors.primary,
-      borderRadius: BORDER_RADIUS.full,
-    },
     sectionHeading: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
@@ -427,50 +342,17 @@ function StudyCard({
   );
 }
 
-function ActionButton({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress: () => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const colors = useColors();
-
-  return (
-    <Pressable
-      onPress={onPress}
-      style={styles.actionPressable}
-      android_ripple={{ color: colors.onPrimary }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <View style={[styles.actionButton, styles.actionButtonPrimary]}>
-        <Text style={styles.actionButtonText}>{label}</Text>
-        <MaterialIcon name="arrow_forward" size={18} color={colors.onPrimary} />
-      </View>
-    </Pressable>
-  );
-}
-
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const styles = useThemedStyles(createStyles);
   const colors = useColors();
-  const { user, onboardingData, lastPracticeActivity } = useAppStore();
+  const { user, onboardingData } = useAppStore();
   const profileName = user?.full_name?.trim() || "Aarav";
   const firstName = profileName.replace(/^Cadet\s+/i, "").split(" ")[0];
   const displayName = /^Cadet\s/i.test(profileName) ? profileName : `Cadet ${profileName}`;
   const targetClass = normalizeStudentStandard(user?.target_class || onboardingData.targetClass);
-  const resumeTitle = lastPracticeActivity?.topicName || "Fractions & Decimals";
-  const resumeSubject = lastPracticeActivity?.subjectName || "Mathematics";
-  const resumeProgress = lastPracticeActivity?.progress ?? 65;
   const tabBarClearance = 84 + insets.bottom;
-  const progressWidth = useMemo(
-    () => StyleSheet.create({ fill: { width: `${resumeProgress}%` } }).fill,
-    [resumeProgress],
-  );
   const headerOffset = useMemo(
     () => StyleSheet.create({ pad: { paddingTop: insets.top } }).pad,
     [insets.top],
@@ -479,14 +361,6 @@ export default function HomeScreen() {
     () => StyleSheet.create({ pad: { paddingBottom: tabBarClearance } }).pad,
     [tabBarClearance],
   );
-
-  const continueMission = () => {
-    if (lastPracticeActivity?.topicId) {
-      router.push(`/practice/topic/${lastPracticeActivity.topicId}`);
-      return;
-    }
-    router.push("/(tabs)/practice");
-  };
 
   return (
     <View style={styles.container}>
@@ -566,31 +440,6 @@ export default function HomeScreen() {
             <View style={styles.mascotFrame}>
               <MascotDisplay expression="studying" size={80} />
             </View>
-          </View>
-        </View>
-
-        <View style={styles.resumeCard}>
-          <View style={styles.resumeAccent} />
-          <View style={styles.resumeTopRow}>
-            <View style={styles.resumeIcon}>
-              <MaterialIcon name="play_circle" size={24} color={colors.primary} filled />
-            </View>
-            <View style={styles.resumeCopy}>
-              <Text style={styles.resumeLabel}>CONTINUE YOUR MISSION</Text>
-              <Text style={styles.resumeTitle} numberOfLines={1}>{resumeTitle}</Text>
-              <Text style={styles.resumeProgress} numberOfLines={1}>
-                {resumeSubject} • Unit 3 Practice ({resumeProgress}% Complete)
-              </Text>
-            </View>
-          </View>
-          <View style={styles.resumeBottom}>
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, progressWidth]} />
-            </View>
-            <ActionButton
-              label="Continue Mission"
-              onPress={continueMission}
-            />
           </View>
         </View>
 
