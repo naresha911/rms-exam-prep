@@ -10,6 +10,7 @@ import {
     Pressable,
     KeyboardAvoidingView,
     Platform,
+    type ScrollViewInstance,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MascotDisplay } from "../../components/shared/MascotDisplay";
@@ -197,7 +198,7 @@ function createStyles(colors: ColorPalette) {
 }
 
 export default function AIScreen() {
-    const scrollViewRef = useRef<ScrollView>(null);
+    const scrollViewRef = useRef<ScrollViewInstance>(null);
     const styles = useThemedStyles(createStyles);
     const colors = useColors();
     const [messages, setMessages] = useState<Message[]>([

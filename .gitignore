@@ -13,6 +13,12 @@ node_modules/
 stitch_screens/
 plans/
 ref_pics/
+mirofish/
+
 
 # @end expo-cli
 supabase/migrations/schema.sql
+schema.sql
+.commandcode/settings.json
+.commandcode/taste/taste.md
+.commandcode/taste/taste/taste.md

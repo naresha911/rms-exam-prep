@@ -1,0 +1,97 @@
+AISSEE Class 6 exam pattern
+Total Marks:  300
+Total questions: 125
+Time: 150 minutes
+
+Sections:
+Mathematics
+Language
+Intelligence
+General Knowledge
+
+
+Mathematics Syllabus
+1. Number System
+2. Fraction and Decimal Number
+3. HCF and LCM
+4. Square and Square Root
+5. Simplication and Approximation
+6. Operations on Numbers
+7. Ratio and Propotion
+8. Average
+9. Percentage
+10. Profit and loss
+11. Simple Interest
+12. Speed, Time and Distance
+13. Geometry
+14. Area and Perimeter
+15. Surface Area and Volume
+16. Measurement of Time
+
+English Syllabus
+1. Sentence and Question Tag
+2. Noun
+3. Noun-Number(singular and Plural)
+4. Noun-gender
+5. Pronoun
+6. Articles
+7.Adjectives
+8. Verb
+9. Adverb
+10. Preposition
+11.Conjunction
+12. Tense
+13. Ordering of Words in a sentence
+14. Synonyms/Similar words
+15. Antonyms/Opposite Words
+16. Homophones
+17. Idioms
+18. One-word Substitution
+19. Spelling Test
+20. Reading Comprehension
+
+Intelligence Syllabus
+1. Analogy
+2. Classification
+3. Series
+4. Arrangement and formation of words
+5. Blood Relations
+6. Direction Sense Test
+7. Order and Ranking
+8. Clock and Calendar
+9. Symbols and Notations
+10. Arithmatic Reasoning
+11. Inserting the missing character
+12. Logical Venn Diagram
+13. Dice
+14. Non-Verbal Intelligence
+
+General Knowledge syllabus
+1. Taste, Digestion and Food Preservation
+2. Art and Culture
+3. Indian Literary and Cultural Awards
+4. National Personalities and their Achievements
+5. The Indian Defense System
+6. Sports
+7. National and International Organisations
+8. The Solar System
+9. Mountains, Landforms and Lifestyle
+10. Water Cycle, Evaporation and Condensation
+11. Energy Renewable and Non Renewable Energy
+12. Use of water  in Daily Life and Related Activities
+13. Farming & Seed Growth
+14. Tribal Communities and Forest Produce
+15. Scientific Instrucments Used in Daily Life
+16. Water Pollution and Microbial Diseases
+17. Relationship between Humans and Animals
+18. Functions of Plant , Animal and Human
+19. Super Senses and Young Ones of Animals
+20. Environment
+21. Indian Independence Movement
+
+Following are the syllabus for 6th standard : G:\RMS\rms-exam-prep\requirements\AISSEE_Class6_ExamPattern.txt
+
+When the AI solution and hint is been generated identify the section, topic. The sections list is complete but the topic list is not complete. If a question is NOT part of the given topic list, identify and also Store the sections and topics list in the codebase.Do not add new sections, sections list is complete.
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
