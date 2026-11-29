@@ -1,300 +1,320 @@
-import { View, Text, ScrollView, Pressable } from "react-native";
+// Achievements — milestones derived from real server-side progress.
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card } from "../../components/ui/Card";
-import { MascotDisplay } from "../../components/shared/MascotDisplay";
-import { useAppStore } from "../../store/useAppStore";
-import { SPACING, TYPOGRAPHY, BORDER_RADIUS, BADGES } from "../../constants";
-import { layout, useThemedStyles, type ColorPalette } from "../../theme";
+import { MaterialIcon } from "../../components/ui/MaterialIcon";
+import { useProfileStats } from "../../hooks/useProfileStats";
+import { SPACING, TYPOGRAPHY, BORDER_RADIUS } from "../../constants";
+import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
+import type { ProfileStats, SubjectStat } from "../../types";
 
-interface BadgeDef {
+interface Milestone {
     id: string;
+    icon: string;
     name: string;
     description: string;
-    icon: string;
     earned: boolean;
-    earnedDate?: string;
+    progress?: { current: number; target: number };
+}
+
+function buildMilestones(stats: ProfileStats | null, subjects: SubjectStat[]): Milestone[] {
+    const attempted = stats?.attempted ?? 0;
+    const accuracy = stats?.accuracy ?? 0;
+    const longest = stats?.longest_streak ?? 0;
+    const activeDays = stats?.active_days ?? 0;
+    const level = stats?.level ?? 1;
+
+    return [
+        {
+            id: "first_question",
+            icon: "🎯",
+            name: "First Steps",
+            description: "Answer your first question",
+            earned: attempted >= 1,
+            progress: { current: Math.min(attempted, 1), target: 1 },
+        },
+        {
+            id: "questions_100",
+            icon: "💯",
+            name: "Century",
+            description: "Answer 100 questions",
+            earned: attempted >= 100,
+            progress: { current: Math.min(attempted, 100), target: 100 },
+        },
+        {
+            id: "questions_500",
+            icon: "🌟",
+            name: "Half Thousand",
+            description: "Answer 500 questions",
+            earned: attempted >= 500,
+            progress: { current: Math.min(attempted, 500), target: 500 },
+        },
+        {
+            id: "questions_1000",
+            icon: "🏆",
+            name: "Question Master",
+            description: "Answer 1,000 questions",
+            earned: attempted >= 1000,
+            progress: { current: Math.min(attempted, 1000), target: 1000 },
+        },
+        {
+            id: "streak_3",
+            icon: "🔥",
+            name: "On Fire",
+            description: "Keep a 3-day streak",
+            earned: longest >= 3,
+            progress: { current: Math.min(longest, 3), target: 3 },
+        },
+        {
+            id: "streak_7",
+            icon: "💪",
+            name: "Week Warrior",
+            description: "Keep a 7-day streak",
+            earned: longest >= 7,
+            progress: { current: Math.min(longest, 7), target: 7 },
+        },
+        {
+            id: "streak_30",
+            icon: "👑",
+            name: "Monthly Master",
+            description: "Keep a 30-day streak",
+            earned: longest >= 30,
+            progress: { current: Math.min(longest, 30), target: 30 },
+        },
+        {
+            id: "active_30",
+            icon: "📅",
+            name: "Committed",
+            description: "Study on 30 separate days",
+            earned: activeDays >= 30,
+            progress: { current: Math.min(activeDays, 30), target: 30 },
+        },
+        {
+            id: "accuracy_80",
+            icon: "🎯",
+            name: "Sharp Shooter",
+            description: "Reach 80% overall accuracy",
+            earned: accuracy >= 80,
+            progress: { current: Math.min(accuracy, 80), target: 80 },
+        },
+        {
+            id: "level_5",
+            icon: "🎖️",
+            name: "Champion",
+            description: "Reach level 5",
+            earned: level >= 5,
+            progress: { current: Math.min(level, 5), target: 5 },
+        },
+        {
+            id: "all_subjects",
+            icon: "🎨",
+            name: "All-Rounder",
+            description: "Practise every subject at least once",
+            earned:
+                subjects.length > 0 && subjects.every((subject) => subject.attempted > 0),
+            progress: {
+                current: subjects.filter((subject) => subject.attempted > 0).length,
+                target: Math.max(subjects.length, 1),
+            },
+        },
+    ];
 }
 
 function createStyles(colors: ColorPalette) {
     return {
-        screen: {
-            backgroundColor: colors.background,
-        },
-        scrollContent: {
-            padding: SPACING[5],
-        },
+        screen: { flex: 1, backgroundColor: colors.background },
         header: {
-            alignItems: "center" as const,
-            marginBottom: SPACING[5],
-        },
-        title: {
-            fontSize: TYPOGRAPHY.fontSize["2xl"],
-            fontWeight: "800" as const,
-            color: colors.textPrimary,
-            marginTop: SPACING[3],
-        },
-        countRow: {
-            marginTop: SPACING[2],
-            gap: SPACING[2],
-        },
-        earnedPill: {
-            paddingHorizontal: SPACING[4],
-            paddingVertical: SPACING[1],
-            backgroundColor: colors.successLight,
-            borderRadius: BORDER_RADIUS.full,
-        },
-        earnedPillText: {
-            fontSize: TYPOGRAPHY.fontSize.sm,
-            fontWeight: "700" as const,
-            color: colors.success,
-        },
-        totalText: {
-            fontSize: TYPOGRAPHY.fontSize.sm,
-            color: colors.textSecondary,
-        },
-        progressCard: {
-            marginBottom: SPACING[5],
-        },
-        progressInner: {
-            alignItems: "center" as const,
-        },
-        ringOuter: {
-            width: 120,
-            height: 120,
-            borderRadius: 60,
-            borderWidth: 12,
-            borderColor: colors.surfaceContainer,
-        },
-        ringInner: {
-            width: 96,
-            height: 96,
-            borderRadius: 48,
-            borderWidth: 12,
-            borderColor: colors.primary,
-            borderTopColor: "transparent" as const,
-            transform: [{ rotate: "45deg" }],
-        },
-        ringLabel: {
-            position: "absolute" as const,
-            alignItems: "center" as const,
-        },
-        ringValue: {
-            fontSize: TYPOGRAPHY.fontSize["2xl"],
-            fontWeight: "800" as const,
-            color: colors.textPrimary,
-        },
-        progressCaption: {
-            fontSize: TYPOGRAPHY.fontSize.base,
-            color: colors.textSecondary,
-            marginTop: SPACING[3],
-        },
-        sectionTitle: {
-            fontSize: TYPOGRAPHY.fontSize.lg,
-            fontWeight: "700" as const,
-            color: colors.textPrimary,
-            marginBottom: SPACING[3],
-        },
-        earnedGrid: {
             flexDirection: "row" as const,
-            flexWrap: "wrap" as const,
+            alignItems: "center" as const,
+            paddingHorizontal: SPACING[3],
+            height: 56,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.outlineVariant,
+        },
+        backButton: { width: 40, height: 40, alignItems: "center" as const, justifyContent: "center" as const },
+        headerTitle: {
+            flex: 1,
+            fontFamily: TYPOGRAPHY.fontFamily.bold,
+            fontSize: TYPOGRAPHY.fontSize.lg,
+            fontWeight: TYPOGRAPHY.fontWeight.bold,
+            color: colors.onSurface,
+        },
+        scrollContent: { padding: SPACING[4], gap: SPACING[3], paddingBottom: SPACING[8] },
+        summaryCard: {
+            backgroundColor: colors.surfaceContainerLowest,
+            borderRadius: BORDER_RADIUS["2xl"],
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            padding: SPACING[4],
             gap: SPACING[3],
-            marginBottom: SPACING[5],
         },
-        earnedTile: {
-            width: "31%" as const,
-            aspectRatio: 1,
+        summaryTop: { flexDirection: "row" as const, alignItems: "center" as const, gap: SPACING[2] },
+        summaryValue: {
+            fontFamily: TYPOGRAPHY.fontFamily.extrabold,
+            fontSize: TYPOGRAPHY.fontSize["2xl"],
+            fontWeight: TYPOGRAPHY.fontWeight.extrabold,
+            color: colors.onSurface,
         },
-        earnedCard: {
-            height: "100%" as const,
+        summaryLabel: {
+            fontFamily: TYPOGRAPHY.fontFamily.medium,
+            fontSize: TYPOGRAPHY.fontSize.xs,
+            color: colors.onSurfaceVariant,
+            marginTop: 2,
+        },
+        track: {
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: colors.surfaceContainer,
+            overflow: "hidden" as const,
+        },
+        fill: { height: "100%" as const, borderRadius: 4, backgroundColor: colors.success },
+        sectionLabel: {
+            fontFamily: TYPOGRAPHY.fontFamily.bold,
+            fontSize: TYPOGRAPHY.fontSize.xs,
+            fontWeight: TYPOGRAPHY.fontWeight.bold,
+            letterSpacing: 0.8,
+            textTransform: "uppercase" as const,
+            color: colors.onSurfaceVariant,
+            marginLeft: SPACING[1],
+            marginTop: SPACING[2],
+        },
+        milestoneCard: {
+            flexDirection: "row" as const,
+            alignItems: "center" as const,
+            gap: SPACING[3],
+            backgroundColor: colors.surfaceContainerLowest,
+            borderRadius: BORDER_RADIUS["2xl"],
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            padding: SPACING[4],
+        },
+        milestoneCardEarned: { backgroundColor: colors.successLight, borderColor: colors.success },
+        badgeCircle: {
+            width: 46,
+            height: 46,
+            borderRadius: 23,
             alignItems: "center" as const,
             justifyContent: "center" as const,
-            backgroundColor: colors.successLight,
-        },
-        badgeEmoji: {
-            fontSize: 40,
-        },
-        badgeName: {
-            fontSize: TYPOGRAPHY.fontSize.xs,
-            fontWeight: "700" as const,
-            color: colors.textPrimary,
-            marginTop: SPACING[1],
-            textAlign: "center" as const,
-        },
-        badgeDate: {
-            fontSize: 10,
-            color: colors.textTertiary,
-            marginTop: 2,
-        },
-        lockedCard: {
-            marginBottom: SPACING[3],
-        },
-        lockedIcon: {
-            width: 56,
-            height: 56,
-            borderRadius: 28,
             backgroundColor: colors.surfaceContainer,
-            marginRight: SPACING[4],
-            opacity: 0.6,
         },
-        lockEmoji: {
-            fontSize: 28,
-        },
-        lockedBody: {
-            flex: 1,
-        },
-        lockedName: {
+        badgeCircleEarned: { backgroundColor: colors.surfaceContainerLowest },
+        badgeEmoji: { fontSize: 24 },
+        milestoneBody: { flex: 1, minWidth: 0, gap: 2 },
+        milestoneName: {
+            fontFamily: TYPOGRAPHY.fontFamily.semibold,
             fontSize: TYPOGRAPHY.fontSize.base,
-            fontWeight: "700" as const,
-            color: colors.textPrimary,
+            fontWeight: TYPOGRAPHY.fontWeight.semibold,
+            color: colors.onSurface,
         },
-        lockedDescription: {
-            fontSize: TYPOGRAPHY.fontSize.sm,
-            color: colors.textSecondary,
-            marginTop: 2,
-        },
-        lockedHint: {
+        milestoneDescription: {
+            fontFamily: TYPOGRAPHY.fontFamily.regular,
             fontSize: TYPOGRAPHY.fontSize.xs,
-            color: colors.primary,
-            marginTop: SPACING[2],
-            fontWeight: "500" as const,
+            color: colors.onSurfaceVariant,
         },
+        progressTrack: {
+            marginTop: 6,
+            height: 5,
+            borderRadius: 3,
+            backgroundColor: colors.surfaceContainer,
+            overflow: "hidden" as const,
+        },
+        progressFill: { height: "100%" as const, borderRadius: 3, backgroundColor: colors.primary },
     };
 }
 
 export default function AchievementsScreen() {
+    const router = useRouter();
     const styles = useThemedStyles(createStyles);
-    const { badges } = useAppStore();
+    const colors = useColors();
+    const { stats, subjects } = useProfileStats();
 
-    const allBadges: BadgeDef[] = BADGES.map((def) => {
-        const storeBadge = badges.find((b) => b.id === def.id);
-        return {
-            ...def,
-            earned: !!storeBadge,
-            earnedDate: storeBadge?.unlockedAt
-                ? formatRelativeDate(storeBadge.unlockedAt)
-                : undefined,
-        };
-    });
+    const milestones = buildMilestones(stats, subjects);
+    const earned = milestones.filter((milestone) => milestone.earned);
+    const pending = milestones.filter((milestone) => !milestone.earned);
+    const ratio = milestones.length > 0 ? earned.length / milestones.length : 0;
 
-    const earnedBadges = allBadges.filter((b) => b.earned);
-    const unearnedBadges = allBadges.filter((b) => !b.earned);
+    const MilestoneCard = ({ milestone }: { milestone: Milestone }) => {
+        const progressRatio = milestone.progress
+            ? Math.min(milestone.progress.current / milestone.progress.target, 1)
+            : milestone.earned
+              ? 1
+              : 0;
+
+        return (
+            <View style={[styles.milestoneCard, milestone.earned ? styles.milestoneCardEarned : null]}>
+                <View style={[styles.badgeCircle, milestone.earned ? styles.badgeCircleEarned : null]}>
+                    {milestone.earned ? (
+                        <Text style={styles.badgeEmoji}>{milestone.icon}</Text>
+                    ) : (
+                        <MaterialIcon name="lock" size={20} color={colors.onSurfaceVariant} />
+                    )}
+                </View>
+                <View style={styles.milestoneBody}>
+                    <Text style={styles.milestoneName}>{milestone.name}</Text>
+                    <Text style={styles.milestoneDescription}>{milestone.description}</Text>
+                    {milestone.earned ? null : milestone.progress ? (
+                        <>
+                            <View style={styles.progressTrack}>
+                                <View style={[styles.progressFill, { width: `${Math.round(progressRatio * 100)}%` }]} />
+                            </View>
+                            <Text style={styles.milestoneDescription}>
+                                {milestone.progress.current}/{milestone.progress.target}
+                            </Text>
+                        </>
+                    ) : null}
+                </View>
+                {milestone.earned ? (
+                    <MaterialIcon name="verified" size={20} color={colors.success} filled />
+                ) : null}
+            </View>
+        );
+    };
 
     return (
-        <SafeAreaView style={[layout.fill, styles.screen]}>
-            <ScrollView
-                contentContainerStyle={styles.scrollContent}
-                showsVerticalScrollIndicator={false}
-            >
-                <View style={styles.header}>
-                    <MascotDisplay expression="victory" size={120} showBackground />
-                    <Text style={styles.title}>Badges & Achievements</Text>
-                    <View style={[layout.row, styles.countRow]}>
-                        <View style={styles.earnedPill}>
-                            <Text style={styles.earnedPillText}>{earnedBadges.length} Earned</Text>
-                        </View>
-                        <Text style={styles.totalText}>of {allBadges.length} total</Text>
+        <SafeAreaView style={styles.screen} edges={["top"]}>
+            <View style={styles.header}>
+                <Pressable
+                    onPress={() => router.back()}
+                    style={({ pressed }) => [styles.backButton, pressed ? layout.pressed : null]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
+                >
+                    <MaterialIcon name="arrow_back" size={22} color={colors.onSurface} />
+                </Pressable>
+                <Text style={styles.headerTitle}>Achievements</Text>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                <View style={styles.summaryCard}>
+                    <View style={styles.summaryTop}>
+                        <Text style={styles.summaryValue}>
+                            {earned.length}/{milestones.length}
+                        </Text>
+                        <Text style={styles.summaryLabel}>milestones unlocked</Text>
+                    </View>
+                    <View style={styles.track}>
+                        <View style={[styles.fill, { width: `${Math.round(ratio * 100)}%` }]} />
                     </View>
                 </View>
 
-                <Card variant="elevated" style={styles.progressCard}>
-                    <View style={styles.progressInner}>
-                        <View style={[layout.center, styles.ringOuter]}>
-                            <View style={styles.ringInner} />
-                            <View style={styles.ringLabel}>
-                                <Text style={styles.ringValue}>
-                                    {allBadges.length > 0
-                                        ? Math.round((earnedBadges.length / allBadges.length) * 100)
-                                        : 0}%
-                                </Text>
-                            </View>
-                        </View>
-                        <Text style={styles.progressCaption}>Collection Progress</Text>
-                    </View>
-                </Card>
-
-                {earnedBadges.length > 0 && (
+                {earned.length > 0 ? (
                     <>
-                        <Text style={styles.sectionTitle}>Earned Badges</Text>
-                        <View style={styles.earnedGrid}>
-                            {earnedBadges.map((badge) => (
-                                <Pressable key={badge.id} style={styles.earnedTile}>
-                                    <Card variant="elevated" style={styles.earnedCard}>
-                                        <Text style={styles.badgeEmoji}>{badge.icon}</Text>
-                                        <Text style={styles.badgeName} numberOfLines={2}>
-                                            {badge.name}
-                                        </Text>
-                                        {badge.earnedDate ? (
-                                            <Text style={styles.badgeDate}>{badge.earnedDate}</Text>
-                                        ) : null}
-                                    </Card>
-                                </Pressable>
-                            ))}
-                        </View>
-                    </>
-                )}
-
-                {unearnedBadges.length > 0 && (
-                    <>
-                        <Text style={styles.sectionTitle}>Badges in Progress</Text>
-                        {unearnedBadges.map((badge) => (
-                            <Card key={badge.id} variant="elevated" style={styles.lockedCard}>
-                                <View style={layout.row}>
-                                    <View style={[layout.center, styles.lockedIcon]}>
-                                        <Text style={styles.lockEmoji}>🔒</Text>
-                                    </View>
-                                    <View style={styles.lockedBody}>
-                                        <Text style={styles.lockedName}>{badge.name}</Text>
-                                        <Text style={styles.lockedDescription}>{badge.description}</Text>
-                                        <Text style={styles.lockedHint}>{getHint(badge.id)}</Text>
-                                    </View>
-                                </View>
-                            </Card>
+                        <Text style={styles.sectionLabel}>Earned</Text>
+                        {earned.map((milestone) => (
+                            <MilestoneCard key={milestone.id} milestone={milestone} />
                         ))}
                     </>
-                )}
+                ) : null}
+
+                {pending.length > 0 ? (
+                    <>
+                        <Text style={styles.sectionLabel}>In progress</Text>
+                        {pending.map((milestone) => (
+                            <MilestoneCard key={milestone.id} milestone={milestone} />
+                        ))}
+                    </>
+                ) : null}
             </ScrollView>
         </SafeAreaView>
     );
-}
-
-function formatRelativeDate(dateStr: string): string {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 0) return "Today";
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays}d ago`;
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
-    return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-}
-
-function getHint(badgeId: string): string {
-    switch (badgeId) {
-        case "first_mock_test":
-            return "→ Complete your first mock test to earn this";
-        case "streak_3":
-            return "→ Keep your streak alive for 3 days";
-        case "streak_7":
-            return "→ Practice for 7 days in a row";
-        case "streak_30":
-            return "→ Master discipline — 30 days of practice";
-        case "questions_100":
-            return "→ Answer 100 questions total";
-        case "questions_500":
-            return "→ Answer 500 questions to unlock";
-        case "questions_1000":
-            return "→ The ultimate milestone — 1000 questions";
-        case "accuracy_80":
-            return "→ Score 80%+ accuracy in a test";
-        case "perfect_score":
-            return "→ Score 100% in any test — the hardest badge";
-        case "all_subjects":
-            return "→ Practice at least one question from every subject";
-        case "early_bird":
-            return "→ Open the app before 7 AM";
-        default:
-            return "";
-    }
 }

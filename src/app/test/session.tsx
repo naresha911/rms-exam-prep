@@ -19,6 +19,7 @@ import { SPACING, TYPOGRAPHY, BORDER_RADIUS, getExamStructureForStandard, getSta
 import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
 import { useResponsive } from "../../hooks/useResponsive";
 import { fetchPracticeQuestions, fetchPaperDetails } from "../../lib/supabase";
+import { recordAnswerEvents } from "../../lib/activity";
 import { completeTestAttempt, getTestSessionQuestions, startTestAttempt } from "../../lib/tests";
 import { useAppStore, isAutoShowSolution } from "../../store/useAppStore";
 import { trackEvent, trackTestSubmitted, EVENTS } from "../../lib/analytics";
@@ -294,6 +295,19 @@ export default function TestSessionScreen() {
             }).catch((cause) => console.warn("Failed to persist mock attempt:", cause));
         }
 
+        // Record every answered question; the attempt id makes this replay-safe.
+        const answeredEvents = questions
+            .filter((q) => answers[q.id])
+            .map((q) => ({
+                question_id: q.id,
+                selected_options: [answers[q.id]],
+                source: "mock" as const,
+                source_ref: attemptIdRef.current,
+            }));
+        recordAnswerEvents(answeredEvents).catch((cause) => {
+            console.warn("Failed to record mock answers:", cause);
+        });
+
         router.replace({
             pathname: "/test/result",
             params: {
@@ -525,7 +539,6 @@ export default function TestSessionScreen() {
                                     counterTotal={questions.length}
                                     headerAction={markPill}
                                     sectionLabel={resolveSectionLabel(currentIndex)}
-                                    showBookmark={false}
                                     showFooter={false}
                                     debugSource="TestSession"
                                 />

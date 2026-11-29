@@ -23,6 +23,7 @@ import {
 } from "@/lib/papers";
 import { Paper, PaperAttemptSummary, PaperListStatus, PaperSectionStat } from "@/types";
 import { useAppStore } from "@/store/useAppStore";
+import { useProfileStats } from "@/hooks/useProfileStats";
 import { trackEvent, EVENTS } from "@/lib/analytics";
 import { t, setLanguage } from "@/lib/i18n";
 
@@ -68,7 +69,8 @@ function statusLabel(status: PaperListStatus): string {
 }
 
 export default function PapersScreen() {
-    const { user, onboardingData, streak, preferences } = useAppStore();
+    const { user, onboardingData, preferences } = useAppStore();
+    const { stats } = useProfileStats();
     const styles = useThemedStyles(createStyles);
     const colors = useColors();
     const targetClass = normalizeStudentStandard(user?.target_class || onboardingData.targetClass);
@@ -287,7 +289,7 @@ export default function PapersScreen() {
                 highlight="Cadet"
                 subtitle={t("papers.headerSubtitle", { class: targetClass })}
                 avatarUri={user?.avatar_url}
-                streak={streak || 0}
+                streak={stats?.streak || 0}
                 onPressProfile={() => router.push("/(tabs)/me")}
             />
 

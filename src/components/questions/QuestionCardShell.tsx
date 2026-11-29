@@ -156,9 +156,6 @@ export const QuestionCardShell: React.FC<QuestionCardShellProps> = ({
     counterTotal,
     headerAction,
     sectionLabel,
-    isBookmarked = false,
-    showBookmark = false,
-    onToggleBookmark,
     stem,
     context,
     children,
@@ -178,23 +175,7 @@ export const QuestionCardShell: React.FC<QuestionCardShellProps> = ({
                 ? colors.error
                 : colors.onSurfaceVariant;
 
-    const headerRight = showBookmark ? (
-        <Pressable
-            onPress={onToggleBookmark}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Bookmark question'}
-        >
-            <MaterialIcon
-                name={isBookmarked ? 'bookmark' : 'bookmark_border'}
-                size={22}
-                color={isBookmarked ? colors['warning-amber'] : colors.outline}
-                filled={isBookmarked}
-            />
-        </Pressable>
-    ) : headerAction ? (
-        headerAction
-    ) : null;
+    const headerRight = headerAction ?? null;
 
     const counterText =
         counterTotal != null ? t('question.ofTotal', { total: counterTotal }) : null;

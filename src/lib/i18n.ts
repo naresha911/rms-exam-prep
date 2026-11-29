@@ -136,10 +136,8 @@ const translations: Record<Language, Record<string, string>> = {
         // Profile
         'profile.title': 'Profile',
         'profile.myLearning': 'My Learning',
-        'profile.bookmarks': 'Bookmarks',
         'profile.mistakes': 'My Mistakes',
         'profile.achievements': 'Achievements',
-        'profile.performance': 'Performance',
         'profile.settings': 'Settings',
         'profile.editProfile': 'Edit Profile',
 

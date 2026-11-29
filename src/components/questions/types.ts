@@ -105,9 +105,6 @@ export interface QuestionCardShellProps {
     headerAction?: ReactNode;
     /** Optional section band, e.g. "Section A: Mathematics". */
     sectionLabel?: string;
-    isBookmarked?: boolean;
-    showBookmark?: boolean;
-    onToggleBookmark?: () => void;
     stem?: ReactNode;
     /** Prompt/equation/diagram/lists rendered between stem and options. */
     context?: ReactNode;
@@ -136,9 +133,6 @@ export interface SharedQuestionProps {
     headerAction?: ReactNode;
     /** Section band label, e.g. "Section A: Mathematics". */
     sectionLabel?: string;
-    showBookmark?: boolean;
-    isBookmarked?: boolean;
-    onToggleBookmark?: () => void;
     showFooter?: boolean;
     footerCtaLabel?: string;
     onFooterCta?: () => void;

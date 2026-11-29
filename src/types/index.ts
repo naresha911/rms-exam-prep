@@ -60,9 +60,10 @@ export type StudentStandard = '5' | '8';
 export interface StudentProfile extends Profile {
     target_class: StudentStandard;
     daily_goal: number;
-    xp: number;
-    level: number;
-    streak: number;
+    /** Derived server-side from answer_events; not persisted locally. */
+    xp?: number;
+    level?: number;
+    streak?: number;
     preparation_start_date: string | null;
     preferred_language: string;
 }
@@ -344,13 +345,6 @@ export interface StudentTopicStats {
     last_attempted_at: string | null;
 }
 
-// Bookmark
-export interface Bookmark {
-    student_id: string;
-    question_id: string;
-    created_at: string;
-}
-
 // Question Report
 export interface QuestionReport {
     id: string;
@@ -399,14 +393,83 @@ export interface Badge {
     unlockedAt: string | null;
 }
 
-// Leaderboard entry
+// Leaderboard entry (server-derived; public fields only)
 export interface LeaderboardEntry {
     rank: number;
-    studentId: string;
-    studentName: string;
-    avatarUrl: string | null;
+    display_name: string;
+    attempted: number;
+    correct: number;
+    accuracy: number;
+    xp: number;
+    is_me: boolean;
+}
+
+export type LeaderboardPeriod = 'week' | 'all';
+
+// Profile progress, derived server-side from answer_events
+export interface ProfileStats {
+    attempted: number;
+    correct: number;
+    wrong: number;
+    accuracy: number;
     xp: number;
     level: number;
+    level_name: string;
+    level_floor: number;
+    next_level_xp: number | null;
+    xp_into_level: number;
+    xp_for_level: number | null;
+    active_days: number;
+    streak: number;
+    longest_streak: number;
+    today_attempted: number;
+    today_correct: number;
+    today_wrong: number;
+    daily_goal: number;
+    goal_met: boolean;
+    member_since: string | null;
+}
+
+export interface SubjectStat {
+    subject_id: number;
+    name: string;
+    attempted: number;
+    correct: number;
+    wrong: number;
+    accuracy: number;
+    recent_accuracy: number | null;
+    prior_accuracy: number | null;
+}
+
+export interface DailyActivity {
+    date: string;
+    attempted: number;
+    correct: number;
+}
+
+export interface RecentAnswer {
+    id: string;
+    question_id: string;
+    subject_id: number | null;
+    subject_name: string;
+    topic_id: number | null;
+    topic_name: string;
+    is_correct: boolean;
+    selected_options: string[];
+    answered_at: string;
+    question_text: string | null;
+    explanation: string | null;
+    correct_answer: string | null;
+}
+
+// Answer recorded into answer_events
+export type AnswerSource = 'practice' | 'mock' | 'paper';
+
+export interface AnswerEventInput {
+    question_id: string;
+    selected_options: string[];
+    source: AnswerSource;
+    source_ref?: string | null;
 }
 
 // Navigation types
@@ -427,7 +490,6 @@ export type RootStackParamList = {
     TopicPractice: { topicId: number };
     ProfileEdit: undefined;
     Settings: undefined;
-    Bookmarks: undefined;
     Mistakes: undefined;
     Achievements: undefined;
     Performance: undefined;

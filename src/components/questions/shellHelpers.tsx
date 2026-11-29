@@ -18,9 +18,6 @@ export function stemFigure(question: SharedQuestionProps['question']): ReactNode
 export function shellFromShared(props: SharedQuestionProps) {
     const {
         question,
-        showBookmark = false,
-        isBookmarked,
-        onToggleBookmark,
         showFooter = false,
         footerCtaLabel,
         onFooterCta,
@@ -51,9 +48,6 @@ export function shellFromShared(props: SharedQuestionProps) {
         counterTotal,
         headerAction,
         sectionLabel,
-        showBookmark,
-        isBookmarked,
-        onToggleBookmark,
         showFooter,
         footerStatus,
         footerMarks: footerStatus === 'correct' ? question.marks : null,

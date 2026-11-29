@@ -25,6 +25,7 @@ import { layout, useColors, useThemedStyles, type ColorPalette } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useAppStore, isAutoShowSolution } from "@/store/useAppStore";
 import { trackEvent, EVENTS } from "@/lib/analytics";
+import { flushAnswerEvents, queueAnswerEvent, createSessionRef } from "@/lib/activity";
 import {
     clearLocalPaperSession,
     enqueueOfflineAnswer,
@@ -80,6 +81,8 @@ export default function PaperSessionScreen() {
     const questionsRef = useRef(questions);
     const durationRef = useRef(durationSeconds);
     const submittingRef = useRef(false);
+    // Correlation id for answer_events when this flow has no attempt row.
+    const answerRefRef = useRef<string | null>(null);
 
     answersRef.current = answers;
     flaggedRef.current = flagged;
@@ -156,6 +159,8 @@ export default function PaperSessionScreen() {
 
         try {
             await flushOfflineAnswerQueue();
+            // Send anything still queued from the incremental recording.
+            await flushAnswerEvents();
             if (!attemptRef.current) throw new Error("Missing attempt");
 
             const { data, error: submitError } = await submitPaperAttempt(attemptRef.current);
@@ -196,6 +201,8 @@ export default function PaperSessionScreen() {
                             flaggedRef.current
                         );
                     }
+                    // Don't lose answers recorded just before leaving.
+                    await flushAnswerEvents();
                     if (paperId) {
                         await scheduleIncompletePaperReminder(paperId, paperRef.current?.title || "Paper");
                     }
@@ -381,6 +388,15 @@ export default function PaperSessionScreen() {
         if (revealedById[q.question_id]) return;
         setAnswers((prev) => ({ ...prev, [q.question_id]: optionId }));
         persistAnswer(q.question_id, optionId, flagged);
+
+        // Record immediately so progress survives leaving the paper unsubmitted.
+        if (!answerRefRef.current) answerRefRef.current = createSessionRef();
+        queueAnswerEvent({
+            question_id: q.question_id,
+            selected_options: [optionId],
+            source: "paper",
+            source_ref: answerRefRef.current,
+        });
     };
 
     const handleRevealCurrent = useCallback(() => {
@@ -552,7 +568,6 @@ export default function PaperSessionScreen() {
                         questionNumber={currentIndex + 1}
                         counterTotal={questions.length}
                         sectionLabel={current.section || t("papers.generalSection")}
-                        showBookmark={false}
                         showFooter={false}
                         debugSource="PaperSession"
                     />

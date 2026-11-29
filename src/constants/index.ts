@@ -367,8 +367,6 @@ export const SUCCESS_MESSAGES = {
 export const STORAGE_KEYS = {
     onboardingComplete: 'onboarding_complete',
     userProfile: 'user_profile',
-    dailyProgress: 'daily_progress',
-    lastActivity: 'last_activity',
     settings: 'app_settings',
     cachedQuestions: 'cached_questions',
 };
@@ -389,8 +387,7 @@ export const TABLES = {
     testQuestions: 'test_questions',
     testAttempts: 'test_attempts',
     attemptAnswers: 'attempt_answers',
-    studentTopicStats: 'student_topic_stats',
-    bookmarks: 'bookmarks',
+    answerEvents: 'answer_events',
     questionReports: 'question_reports',
     papers: 'papers',
     paperQuestions: 'paper_questions',

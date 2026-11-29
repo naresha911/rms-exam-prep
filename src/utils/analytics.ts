@@ -19,7 +19,6 @@ export const EVENTS = {
     PRACTICE_STARTED: 'practice_started',
     PRACTICE_COMPLETED: 'practice_completed',
     QUESTION_ANSWERED: 'question_answered',
-    QUESTION_BOOKMARKED: 'question_bookmarked',
     QUESTION_REPORTED: 'question_reported',
 
     // Mock Tests

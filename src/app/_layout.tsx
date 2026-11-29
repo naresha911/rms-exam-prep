@@ -123,9 +123,6 @@ export default function RootLayout() {
                             updated_at: profile.updated_at,
                             target_class: targetClass,
                             daily_goal: store.preferences.dailyGoal,
-                            xp: store.xp,
-                            level: store.level,
-                            streak: store.streak,
                             preparation_start_date: null,
                             preferred_language: store.preferences.preferredLanguage,
                         });
@@ -133,6 +130,9 @@ export default function RootLayout() {
                         store.setOnboardingData({
                             targetClass,
                         });
+                        if (typeof (profile as any).daily_goal === "number") {
+                            store.setDailyGoal((profile as any).daily_goal);
+                        }
                     }
                     setAuthenticated(true);
                     // Identify user in analytics
@@ -180,9 +180,6 @@ export default function RootLayout() {
                         updated_at: profile.updated_at,
                         target_class: targetClass,
                         daily_goal: store.preferences.dailyGoal,
-                        xp: store.xp,
-                        level: store.level,
-                        streak: store.streak,
                         preparation_start_date: null,
                         preferred_language: store.preferences.preferredLanguage,
                     });

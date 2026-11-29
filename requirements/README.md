@@ -10,6 +10,7 @@ Index of product, design, schema, and feature docs under `requirements/`.
 | [`sql/papers_v1.sql`](sql/papers_v1.sql) | Incremental SQL for existing projects: paper attempts, RLS, RPCs, storage policies. Run once in Supabase SQL Editor. |
 | [`sql/ensure_student_profile.sql`](sql/ensure_student_profile.sql) | Fixes missing `profiles` rows for auth users (FK errors on paper attempts). Safe to re-run. |
 | [`previous-papers.md`](previous-papers.md) | **Current** Previous Year Papers product + tech spec (aligned with codebase). |
+| [`activity-feature.md`](activity-feature.md) | **Current** Technical paper for Activity tracking: event-log schema, write/read paths, derived metrics, privacy, limitations. |
 | [`papers-sprints.md`](papers-sprints.md) | Sprint tracker for papers implementation. |
 | [`papers-verification.md`](papers-verification.md) | Live Supabase + device verification checklist after deploying `papers_v1.sql`. |
 

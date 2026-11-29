@@ -401,54 +401,6 @@ export const fetchPaperDetails = async (paperId: string, admin = false) => {
     return { data: { ...paper, paper_questions: orderedQuestions }, error: null };
 };
 
-// Fetch bookmarks
-export const fetchBookmarks = async (studentId: string) => {
-    const { data, error } = await supabase
-        .from('bookmarks')
-        .select(`
-      *,
-      questions (
-        *,
-        question_translations (*),
-        question_options (
-          id, option_key, is_correct,
-          option_translations (option_text)
-        )
-      )
-    `)
-        .eq('student_id', studentId)
-        .order('created_at', { ascending: false });
-
-    return { data, error };
-};
-
-// Toggle bookmark
-export const toggleBookmark = async (studentId: string, questionId: string) => {
-    // Check if bookmark exists
-    const { data: existing } = await supabase
-        .from('bookmarks')
-        .select('*')
-        .eq('student_id', studentId)
-        .eq('question_id', questionId)
-        .single();
-
-    if (existing) {
-        // Remove bookmark
-        const { error } = await supabase
-            .from('bookmarks')
-            .delete()
-            .eq('student_id', studentId)
-            .eq('question_id', questionId);
-        return { isBookmarked: false, error };
-    } else {
-        // Add bookmark
-        const { error } = await supabase
-            .from('bookmarks')
-            .insert({ student_id: studentId, question_id: questionId });
-        return { isBookmarked: true, error };
-    }
-};
-
 // Report question
 export const reportQuestion = async (
     questionId: string,
@@ -466,38 +418,6 @@ export const reportQuestion = async (
         })
         .select()
         .single();
-
-    return { data, error };
-};
-
-// Fetch student topic stats
-export const fetchTopicStats = async (studentId: string) => {
-    const { data, error } = await supabase
-        .from('student_topic_stats')
-        .select(`
-      *,
-      topics (
-        id, name,
-        subjects (id, name)
-      )
-    `)
-        .eq('student_id', studentId);
-
-    return { data, error };
-};
-
-// Update topic stats
-export const updateTopicStats = async (
-    studentId: string,
-    topicId: number,
-    isCorrect: boolean
-) => {
-    // Use upsert to handle both insert and update
-    const { data, error } = await supabase.rpc('upsert_topic_stats', {
-        p_student_id: studentId,
-        p_topic_id: topicId,
-        p_is_correct: isCorrect,
-    });
 
     return { data, error };
 };
@@ -569,6 +489,8 @@ export const updateProfile = async (
         full_name?: string;
         phone?: string;
         avatar_url?: string;
+        daily_goal?: number;
+        show_on_leaderboard?: boolean;
     }
 ) => {
     const { data, error } = await supabase
@@ -580,28 +502,6 @@ export const updateProfile = async (
         .eq('id', userId)
         .select()
         .single();
-
-    return { data, error };
-};
-
-// Fetch mistakes (incorrectly answered questions)
-export const fetchMistakes = async (studentId: string) => {
-    const { data, error } = await supabase
-        .from('attempt_answers')
-        .select(`
-      *,
-      questions (
-        *,
-        question_translations (*),
-        question_options (
-          id, option_key, is_correct,
-          option_translations (option_text)
-        )
-      )
-    `)
-        .eq('attempt_answers.student_id', studentId)
-        .eq('is_correct', false)
-        .order('time_spent_seconds', { ascending: true });
 
     return { data, error };
 };

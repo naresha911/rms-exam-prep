@@ -28,9 +28,6 @@ export interface ComprehensionGroupProps {
     revealedByQuestionId?: Record<string, boolean | undefined>;
     solveStatusByQuestionId?: Record<string, QuestionSolveStatus | undefined>;
     onSelectChild: (questionId: string, value: string) => void;
-    showBookmark?: boolean;
-    bookmarkedByQuestionId?: Record<string, boolean | undefined>;
-    onToggleBookmarkChild?: (questionId: string) => void;
     startQuestionNumber?: number;
 }
 
@@ -101,9 +98,6 @@ export const ComprehensionGroup: React.FC<ComprehensionGroupProps> = ({
     revealedByQuestionId,
     solveStatusByQuestionId,
     onSelectChild,
-    showBookmark,
-    bookmarkedByQuestionId,
-    onToggleBookmarkChild,
     startQuestionNumber = 1,
 }) => {
     const styles = useThemedStyles(createStyles);
@@ -145,11 +139,6 @@ export const ComprehensionGroup: React.FC<ComprehensionGroupProps> = ({
                         solveStatus: solveStatusByQuestionId?.[child.id],
                         onSelect: (value) => onSelectChild(child.id, value),
                         questionNumber: startQuestionNumber + index,
-                        showBookmark,
-                        isBookmarked: bookmarkedByQuestionId?.[child.id],
-                        onToggleBookmark: onToggleBookmarkChild
-                            ? () => onToggleBookmarkChild(child.id)
-                            : undefined,
                     };
                     return <View key={child.id}>{renderLeaf(leaf, shared)}</View>;
                 })}

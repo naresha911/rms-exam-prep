@@ -34,8 +34,6 @@ export interface QuestionRendererProps extends SharedQuestionProps {
     revealedByQuestionId?: ComprehensionGroupProps['revealedByQuestionId'];
     solveStatusByQuestionId?: ComprehensionGroupProps['solveStatusByQuestionId'];
     onSelectChild?: ComprehensionGroupProps['onSelectChild'];
-    bookmarkedByQuestionId?: ComprehensionGroupProps['bookmarkedByQuestionId'];
-    onToggleBookmarkChild?: ComprehensionGroupProps['onToggleBookmarkChild'];
     startQuestionNumber?: number;
 }
 
@@ -87,8 +85,6 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = (props) => {
         revealedByQuestionId,
         solveStatusByQuestionId,
         onSelectChild,
-        bookmarkedByQuestionId,
-        onToggleBookmarkChild,
         startQuestionNumber,
         ...sharedRest
     } = props;
@@ -150,9 +146,6 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = (props) => {
                 revealedByQuestionId={revealedByQuestionId}
                 solveStatusByQuestionId={solveStatusByQuestionId}
                 onSelectChild={onSelectChild}
-                showBookmark={props.showBookmark}
-                bookmarkedByQuestionId={bookmarkedByQuestionId}
-                onToggleBookmarkChild={onToggleBookmarkChild}
                 startQuestionNumber={startQuestionNumber ?? props.questionNumber}
             />
         );

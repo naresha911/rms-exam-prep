@@ -13,10 +13,11 @@ import { QuestionRenderer, QuestionAssist } from "../../components/questions";
 import { SessionTabs, type SessionTab } from "../../components/test/SessionTabs";
 import { LiveAnalysis } from "../../components/test/LiveAnalysis";
 import { useSessionAnalysis, type AnalysisQuestion } from "../../components/test/useSessionAnalysis";
-import { fetchPracticeQuestions, toggleBookmark, reportQuestion } from "../../lib/supabase";
+import { fetchPracticeQuestions, reportQuestion } from "../../lib/supabase";
+import { flushAnswerEvents, queueAnswerEvent, createSessionRef } from "../../lib/activity";
 import { PracticeQuestion } from "../../types";
 import { useAppStore, isAutoShowSolution } from "../../store/useAppStore";
-import { SPACING, TYPOGRAPHY, BORDER_RADIUS, XP_REWARDS, SUBJECTS, getStandardIdFallback } from "../../constants";
+import { SPACING, TYPOGRAPHY, BORDER_RADIUS, SUBJECTS, getStandardIdFallback } from "../../constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
 import { useResponsive } from "../../hooks/useResponsive";
 import { trackEvent, trackPracticeCompletion, EVENTS } from "../../lib/analytics";
@@ -123,7 +124,7 @@ export default function PracticeSessionScreen() {
         topicId?: string;
         count: string;
     }>();
-    const { user, addXP, updateDailyProgress, updateStreak, checkDailyGoal, unlockBadge, setLastPracticeActivity, preferences } = useAppStore();
+    const { user, setLastPracticeActivity, preferences } = useAppStore();
     const colors = useColors();
     const styles = useThemedStyles(createStyles);
     const insets = useSafeAreaInsets();
@@ -137,11 +138,12 @@ export default function PracticeSessionScreen() {
     const [isCorrect, setIsCorrect] = useState(false);
     const [correctCount, setCorrectCount] = useState(0);
     const [sessionStartTime] = useState(Date.now());
-    const [isBookmarked, setIsBookmarked] = useState(false);
     const [activeTab, setActiveTab] = useState<SessionTab>("session");
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
     // option_key per answered question, kept for the live analysis surface
     const [answers, setAnswers] = useState<Record<string, string>>({});
+    // Correlation id for answer_events; practice has no attempt row.
+    const [answerRef] = useState(() => createSessionRef());
 
     const questionCount = parseInt(count || "10", 10);
     const subjectIdNum = parseInt(subjectId || "0", 10);
@@ -240,27 +242,19 @@ export default function PracticeSessionScreen() {
         setIsCorrect(correct || false);
         setShowFeedback(true);
         setAnswers((prev) => ({ ...prev, [currentQuestion.id]: selectedOption }));
+        // Record immediately so progress survives leaving practice early.
+        queueAnswerEvent({
+            question_id: currentQuestion.id,
+            selected_options: [selectedOption],
+            source: "practice",
+            source_ref: answerRef,
+        });
 
         if (correct) {
             setCorrectCount((c) => c + 1);
-            addXP(XP_REWARDS.correctAnswer);
         }
 
-        updateDailyProgress(1, correct || false);
-        updateStreak();
         trackEvent(EVENTS.QUESTION_ANSWERED, { subjectId: subjectIdNum, isCorrect: correct ?? false, questionIndex: currentIndex });
-
-        if (correct) {
-            unlockBadge("first_question");
-        }
-    };
-
-    const handleToggleBookmark = async () => {
-        if (!user?.id || !currentQuestion) return;
-        const { error } = await toggleBookmark(user.id, currentQuestion.id);
-        if (!error) {
-            setIsBookmarked((prev) => !prev);
-        }
     };
 
     const handleReport = () => {
@@ -312,10 +306,10 @@ export default function PracticeSessionScreen() {
     };
 
     const handleFinish = () => {
-        if (checkDailyGoal()) {
-            addXP(XP_REWARDS.dailyGoalComplete);
-            unlockBadge("daily_goal_complete");
-        }
+        // Flush anything still queued before leaving the session.
+        flushAnswerEvents().catch((cause) => {
+            console.warn("Failed to record practice answers:", cause);
+        });
 
         const subject = allSubjects.find((s) => s.id === subjectIdNum);
         setLastPracticeActivity({
@@ -325,7 +319,7 @@ export default function PracticeSessionScreen() {
             topicName: subject?.name || "Practice",
             progress: Math.round((correctCount / questions.length) * 100),
         });
-        trackPracticeCompletion(subjectIdNum, correctCount, questions.length, correctCount * XP_REWARDS.correctAnswer);
+        trackPracticeCompletion(subjectIdNum, correctCount, questions.length, correctCount * 10);
 
         router.replace({
             pathname: "/practice/result",
@@ -369,7 +363,11 @@ export default function PracticeSessionScreen() {
             {/* Stitch-style sticky header */}
             <View style={[styles.header, isTablet ? styles.headerTablet : null]}>
                 <Pressable
-                    onPress={() => router.back()}
+                    onPress={() => {
+                        // Don't lose answers recorded just before leaving.
+                        flushAnswerEvents().catch(() => {});
+                        router.back();
+                    }}
                     style={({ pressed }) => [styles.headerBtn, pressed ? styles.headerBtnPressed : null]}
                     accessibilityLabel="Exit practice"
                 >
@@ -381,17 +379,6 @@ export default function PracticeSessionScreen() {
                 </Text>
 
                 <View style={styles.headerActions}>
-                    <Pressable
-                        onPress={handleToggleBookmark}
-                        style={({ pressed }) => [styles.headerBtn, pressed ? styles.headerBtnPressed : null]}
-                        accessibilityLabel={isBookmarked ? "Remove bookmark" : "Bookmark question"}
-                    >
-                        <MaterialIcon
-                            name={isBookmarked ? "bookmark" : "bookmark_border"}
-                            size={22}
-                            color={isBookmarked ? colors.primaryLight : colors.onSessionHeader}
-                        />
-                    </Pressable>
                     <Pressable
                         onPress={handleReport}
                         style={({ pressed }) => [styles.headerBtn, pressed ? styles.headerBtnPressed : null]}
@@ -450,7 +437,6 @@ export default function PracticeSessionScreen() {
                                     onSelect={handleSelectOption}
                                     questionNumber={currentIndex + 1}
                                     counterTotal={questions.length}
-                                    showBookmark={false}
                                     showFooter={false}
                                     debugSource="PracticeSession"
                                 />

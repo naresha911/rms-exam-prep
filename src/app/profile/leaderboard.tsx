@@ -1,372 +1,275 @@
-import { View, Text, ScrollView } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+// Leaderboard — real weekly/all-time ranking across students.
+// Only public fields are returned by the server (name + counts), and students
+// can opt out from Settings.
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Card } from "../../components/ui/Card";
-import { Button } from "../../components/ui/Button";
-import { MascotDisplay } from "../../components/shared/MascotDisplay";
-import { SPACING, TYPOGRAPHY } from "../../constants";
-import { layout, useThemedStyles, type ColorPalette } from "../../theme";
-
-interface LeaderboardEntry {
-    rank: number;
-    name: string;
-    xp: number;
-    streak: number;
-    avatar: string;
-    isCurrentUser?: boolean;
-}
-
-const MOCK_LEADERBOARD: LeaderboardEntry[] = [
-    { rank: 1, name: "Priya S.", xp: 2450, streak: 28, avatar: "🥇", isCurrentUser: false },
-    { rank: 2, name: "Rahul K.", xp: 2180, streak: 21, avatar: "🥈", isCurrentUser: false },
-    { rank: 3, name: "Ananya M.", xp: 1950, streak: 15, avatar: "🥉", isCurrentUser: false },
-    { rank: 4, name: "Vikram R.", xp: 1720, streak: 18, avatar: "👤", isCurrentUser: false },
-    { rank: 5, name: "Sneha P.", xp: 1580, streak: 12, avatar: "👤", isCurrentUser: false },
-    { rank: 6, name: "Arjun T.", xp: 1340, streak: 9, avatar: "👤", isCurrentUser: false },
-    { rank: 7, name: "You", xp: 1250, streak: 7, avatar: "👤", isCurrentUser: true },
-    { rank: 8, name: "Kavya N.", xp: 1100, streak: 5, avatar: "👤", isCurrentUser: false },
-    { rank: 9, name: "Rohan D.", xp: 980, streak: 4, avatar: "👤", isCurrentUser: false },
-    { rank: 10, name: "Ishita G.", xp: 850, streak: 3, avatar: "👤", isCurrentUser: false },
-];
+import { SafeAreaView } from "react-native-safe-area-context";
+import { MaterialIcon } from "../../components/ui/MaterialIcon";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { fetchLeaderboard } from "../../lib/activity";
+import { useAppStore } from "../../store/useAppStore";
+import { SPACING, TYPOGRAPHY, BORDER_RADIUS } from "../../constants";
+import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
+import type { LeaderboardEntry, LeaderboardPeriod } from "../../types";
 
 function createStyles(colors: ColorPalette) {
     return {
-        screen: {
-            backgroundColor: colors.background,
-        },
-        scrollContent: {
-            padding: SPACING[5],
-        },
+        screen: { flex: 1, backgroundColor: colors.background },
         header: {
-            alignItems: "center" as const,
-            marginBottom: SPACING[6],
-        },
-        title: {
-            fontSize: TYPOGRAPHY.fontSize["2xl"],
-            fontWeight: "800" as const,
-            color: colors.textPrimary,
-            marginBottom: SPACING[1],
-        },
-        subtitle: {
-            fontSize: TYPOGRAPHY.fontSize.base,
-            color: colors.textSecondary,
-        },
-        podium: {
             flexDirection: "row" as const,
-            justifyContent: "flex-end" as const,
-            alignItems: "flex-end" as const,
-            marginBottom: SPACING[6],
-            paddingHorizontal: SPACING[4],
+            alignItems: "center" as const,
+            paddingHorizontal: SPACING[3],
+            height: 56,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.outlineVariant,
         },
-        place: {
+        backButton: { width: 40, height: 40, alignItems: "center" as const, justifyContent: "center" as const },
+        headerTitle: {
+            flex: 1,
+            fontFamily: TYPOGRAPHY.fontFamily.bold,
+            fontSize: TYPOGRAPHY.fontSize.lg,
+            fontWeight: TYPOGRAPHY.fontWeight.bold,
+            color: colors.onSurface,
+        },
+        scrollContent: { padding: SPACING[4], gap: SPACING[3], paddingBottom: SPACING[8] },
+        segment: {
+            flexDirection: "row" as const,
+            backgroundColor: colors.surfaceContainer,
+            borderRadius: BORDER_RADIUS.full,
+            padding: 3,
+        },
+        segmentItem: {
+            flex: 1,
+            paddingVertical: 8,
+            borderRadius: BORDER_RADIUS.full,
             alignItems: "center" as const,
         },
-        placeSecond: {
-            marginRight: SPACING[2],
-        },
-        placeThird: {
-            marginLeft: SPACING[2],
-        },
-        medalSecond: {
-            width: 60,
-            height: 60,
-            borderRadius: 30,
-            backgroundColor: colors.surfaceContainer,
-            borderWidth: 3,
-            borderColor: colors.silver,
-        },
-        medalThird: {
-            width: 50,
-            height: 50,
-            borderRadius: 25,
-            backgroundColor: colors.surfaceContainer,
-            borderWidth: 3,
-            borderColor: colors.bronze,
-        },
-        medalEmojiSecond: {
-            fontSize: 28,
-        },
-        medalEmojiThird: {
-            fontSize: 22,
-        },
-        placeName: {
+        segmentItemActive: { backgroundColor: colors.primary },
+        segmentText: {
+            fontFamily: TYPOGRAPHY.fontFamily.semibold,
             fontSize: TYPOGRAPHY.fontSize.sm,
-            fontWeight: "700" as const,
-            color: colors.textPrimary,
-            marginTop: SPACING[1],
+            fontWeight: TYPOGRAPHY.fontWeight.semibold,
+            color: colors.onSurfaceVariant,
         },
-        placeXp: {
+        segmentTextActive: { color: colors.onPrimary },
+        caption: {
+            fontFamily: TYPOGRAPHY.fontFamily.medium,
             fontSize: TYPOGRAPHY.fontSize.xs,
-            color: colors.textSecondary,
-        },
-        placeXpGold: {
-            fontSize: TYPOGRAPHY.fontSize.xs,
-            color: colors.warning,
-        },
-        barSecond: {
-            width: 70,
-            height: 50,
-            backgroundColor: colors.silver,
-            borderTopLeftRadius: 8,
-            borderTopRightRadius: 8,
-            marginTop: SPACING[2],
-        },
-        barFirst: {
-            width: 90,
-            height: 80,
-            backgroundColor: colors.gold,
-            borderTopLeftRadius: 8,
-            borderTopRightRadius: 8,
-            marginTop: SPACING[2],
-        },
-        barThird: {
-            width: 60,
-            height: 35,
-            backgroundColor: colors.bronze,
-            borderTopLeftRadius: 8,
-            borderTopRightRadius: 8,
-            marginTop: SPACING[2],
+            color: colors.onSurfaceVariant,
+            marginLeft: SPACING[1],
         },
         listCard: {
-            padding: 0,
+            backgroundColor: colors.surfaceContainerLowest,
+            borderRadius: BORDER_RADIUS["2xl"],
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
             overflow: "hidden" as const,
         },
-        entry: {
-            padding: SPACING[4],
+        row: {
+            flexDirection: "row" as const,
+            alignItems: "center" as const,
+            gap: SPACING[3],
+            paddingVertical: SPACING[3],
+            paddingHorizontal: SPACING[4],
+            minHeight: 60,
         },
-        entryBorder: {
-            borderBottomWidth: 1,
-            borderBottomColor: colors.cardBorder,
-        },
-        entryCurrent: {
-            backgroundColor: colors.primaryFixed,
-        },
-        rankBadge: {
-            width: 32,
-            height: 32,
-            borderRadius: 16,
-            marginRight: SPACING[3],
-        },
-        rankGold: {
-            backgroundColor: colors.gold,
-        },
-        rankSilver: {
-            backgroundColor: colors.silver,
-        },
-        rankBronze: {
-            backgroundColor: colors.bronze,
-        },
-        rankDefault: {
-            backgroundColor: colors.surfaceContainer,
-        },
-        rankText: {
+        rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.outlineVariant },
+        rank: {
+            width: 28,
+            fontFamily: TYPOGRAPHY.fontFamily.bold,
             fontSize: TYPOGRAPHY.fontSize.sm,
-            fontWeight: "700" as const,
-            color: colors.textSecondary,
+            fontWeight: TYPOGRAPHY.fontWeight.bold,
+            color: colors.onSurfaceVariant,
+            textAlign: "center" as const,
         },
-        rankTextTop: {
-            color: colors.textPrimary,
-        },
-        avatar: {
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            marginRight: SPACING[3],
-        },
-        avatarCurrent: {
-            backgroundColor: colors.primary,
-        },
-        avatarDefault: {
-            backgroundColor: colors.surfaceContainer,
-        },
-        avatarEmoji: {
-            fontSize: 20,
-        },
-        nameBlock: {
-            flex: 1,
-        },
+        rankTop: { color: colors.xpGold },
+        body: { flex: 1, minWidth: 0 },
         name: {
+            fontFamily: TYPOGRAPHY.fontFamily.semibold,
             fontSize: TYPOGRAPHY.fontSize.base,
-            fontWeight: "600" as const,
-            color: colors.textPrimary,
+            fontWeight: TYPOGRAPHY.fontWeight.semibold,
+            color: colors.onSurface,
         },
-        nameCurrent: {
-            fontWeight: "700" as const,
-        },
-        youTag: {
-            color: colors.primary,
-        },
-        streakRow: {
-            gap: SPACING[2],
-        },
-        streakEmoji: {
-            fontSize: 12,
-        },
-        streakText: {
+        meta: {
+            fontFamily: TYPOGRAPHY.fontFamily.regular,
             fontSize: TYPOGRAPHY.fontSize.xs,
-            color: colors.textSecondary,
+            color: colors.onSurfaceVariant,
+            marginTop: 2,
         },
-        xpBlock: {
-            alignItems: "flex-end" as const,
-        },
-        xpValue: {
-            fontSize: TYPOGRAPHY.fontSize.lg,
-            fontWeight: "700" as const,
-            color: colors.warning,
-        },
-        xpLabel: {
-            fontSize: TYPOGRAPHY.fontSize.xs,
-            color: colors.textSecondary,
-        },
-        rankCard: {
-            marginTop: SPACING[4],
-            backgroundColor: colors.primary,
-        },
-        rankIcon: {
-            width: 50,
-            height: 50,
-            borderRadius: 25,
-            backgroundColor: colors.overlayLight,
-            marginRight: SPACING[4],
-        },
-        rankEmoji: {
-            fontSize: 24,
-        },
-        rankCopy: {
-            flex: 1,
-        },
-        rankTitle: {
-            fontSize: TYPOGRAPHY.fontSize.lg,
-            fontWeight: "700" as const,
-            color: colors.onPrimary,
-        },
-        rankHint: {
+        value: {
+            fontFamily: TYPOGRAPHY.fontFamily.bold,
             fontSize: TYPOGRAPHY.fontSize.sm,
-            color: colors.onPrimary,
-            opacity: 0.8,
+            fontWeight: TYPOGRAPHY.fontWeight.bold,
+            color: colors.onSurface,
         },
-        practiceButton: {
-            marginTop: SPACING[4],
+        valueLabel: {
+            fontFamily: TYPOGRAPHY.fontFamily.regular,
+            fontSize: 10,
+            color: colors.onSurfaceVariant,
+            textAlign: "right" as const,
         },
+        loadingWrap: { paddingVertical: 48, alignItems: "center" as const },
     };
 }
 
 export default function LeaderboardScreen() {
     const router = useRouter();
     const styles = useThemedStyles(createStyles);
-    const currentUserRank = 7;
+    const colors = useColors();
+    const isAuthenticated = useAppStore((state) => state.isAuthenticated);
 
-    const rankBadgeStyle = (rank: number) => {
-        if (rank === 1) return styles.rankGold;
-        if (rank === 2) return styles.rankSilver;
-        if (rank === 3) return styles.rankBronze;
-        return styles.rankDefault;
-    };
+    const [period, setPeriod] = useState<LeaderboardPeriod>("week");
+    const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+
+    const load = useCallback(async () => {
+        if (!isAuthenticated) {
+            setLoading(false);
+            setRefreshing(false);
+            return;
+        }
+        try {
+            const { data, error } = await fetchLeaderboard(period, 20);
+            if (!error) setEntries(data);
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    }, [isAuthenticated, period]);
+
+    useEffect(() => {
+        setLoading(true);
+        load();
+    }, [load]);
+
+    const myEntry = entries.find((entry) => entry.is_me);
+    const others = entries.filter((entry) => !entry.is_me);
 
     return (
-        <SafeAreaView style={[layout.fill, styles.screen]}>
+        <SafeAreaView style={styles.screen} edges={["top"]}>
+            <View style={styles.header}>
+                <Pressable
+                    onPress={() => router.back()}
+                    style={({ pressed }) => [styles.backButton, pressed ? layout.pressed : null]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
+                >
+                    <MaterialIcon name="arrow_back" size={22} color={colors.onSurface} />
+                </Pressable>
+                <Text style={styles.headerTitle}>Leaderboard</Text>
+            </View>
+
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={() => {
+                            setRefreshing(true);
+                            load();
+                        }}
+                        tintColor={colors.primary}
+                        colors={[colors.primary]}
+                    />
+                }
             >
-                <View style={styles.header}>
-                    <Text style={styles.title}>Weekly Leaderboard</Text>
-                    <Text style={styles.subtitle}>Top cadets this week</Text>
-                </View>
-
-                <View style={styles.podium}>
-                    <View style={[styles.place, styles.placeSecond]}>
-                        <View style={[layout.center, styles.medalSecond]}>
-                            <Text style={styles.medalEmojiSecond}>🥈</Text>
-                        </View>
-                        <Text style={styles.placeName} numberOfLines={1}>
-                            {MOCK_LEADERBOARD[1].name}
-                        </Text>
-                        <Text style={styles.placeXp}>{MOCK_LEADERBOARD[1].xp} XP</Text>
-                        <View style={styles.barSecond} />
-                    </View>
-
-                    <View style={styles.place}>
-                        <MascotDisplay expression="victory" size={80} showBackground />
-                        <Text style={styles.placeName}>{MOCK_LEADERBOARD[0].name}</Text>
-                        <Text style={styles.placeXpGold}>{MOCK_LEADERBOARD[0].xp} XP</Text>
-                        <View style={styles.barFirst} />
-                    </View>
-
-                    <View style={[styles.place, styles.placeThird]}>
-                        <View style={[layout.center, styles.medalThird]}>
-                            <Text style={styles.medalEmojiThird}>🥉</Text>
-                        </View>
-                        <Text style={styles.placeName} numberOfLines={1}>
-                            {MOCK_LEADERBOARD[2].name}
-                        </Text>
-                        <Text style={styles.placeXp}>{MOCK_LEADERBOARD[2].xp} XP</Text>
-                        <View style={styles.barThird} />
-                    </View>
-                </View>
-
-                <Card variant="elevated" style={styles.listCard}>
-                    {MOCK_LEADERBOARD.slice(3).map((entry, index) => (
-                        <View
-                            key={entry.rank}
-                            style={[
-                                layout.row,
-                                styles.entry,
-                                index < MOCK_LEADERBOARD.length - 4 ? styles.entryBorder : null,
-                                entry.isCurrentUser ? styles.entryCurrent : null,
-                            ]}
+                <View style={styles.segment}>
+                    <Pressable
+                        onPress={() => setPeriod("week")}
+                        style={[styles.segmentItem, period === "week" ? styles.segmentItemActive : null]}
+                        accessibilityRole="button"
+                    >
+                        <Text
+                            style={[styles.segmentText, period === "week" ? styles.segmentTextActive : null]}
                         >
-                            <View style={[layout.center, styles.rankBadge, rankBadgeStyle(entry.rank)]}>
-                                <Text style={[styles.rankText, entry.rank <= 3 ? styles.rankTextTop : null]}>
-                                    {entry.rank}
-                                </Text>
-                            </View>
+                            This week
+                        </Text>
+                    </Pressable>
+                    <Pressable
+                        onPress={() => setPeriod("all")}
+                        style={[styles.segmentItem, period === "all" ? styles.segmentItemActive : null]}
+                        accessibilityRole="button"
+                    >
+                        <Text
+                            style={[styles.segmentText, period === "all" ? styles.segmentTextActive : null]}
+                        >
+                            All time
+                        </Text>
+                    </Pressable>
+                </View>
 
-                            <View style={[layout.center, styles.avatar, entry.isCurrentUser ? styles.avatarCurrent : styles.avatarDefault]}>
-                                <Text style={styles.avatarEmoji}>
-                                    {entry.isCurrentUser ? "👤" : entry.avatar}
-                                </Text>
-                            </View>
+                <Text style={styles.caption}>
+                    Ranked by correct answers. Ties go to the cadet who answered more questions.
+                </Text>
 
-                            <View style={styles.nameBlock}>
-                                <Text style={[styles.name, entry.isCurrentUser ? styles.nameCurrent : null]}>
-                                    {entry.name}
-                                    {entry.isCurrentUser ? <Text style={styles.youTag}> (You)</Text> : null}
-                                </Text>
-                                <View style={[layout.row, styles.streakRow]}>
-                                    <Text style={styles.streakEmoji}>🔥</Text>
-                                    <Text style={styles.streakText}>{entry.streak} day streak</Text>
+                {loading ? (
+                    <View style={styles.loadingWrap}>
+                        <ActivityIndicator color={colors.primary} />
+                    </View>
+                ) : entries.length === 0 ? (
+                    <EmptyState
+                        title="No rankings yet"
+                        description={
+                            period === "week"
+                                ? "Nobody has answered questions this week. Be the first on the board."
+                                : "Once cadets start practising, the all-time board will fill up."
+                        }
+                        mascot="encouraging"
+                        actionLabel="Start practising"
+                        onAction={() => router.push("/(tabs)/practice")}
+                    />
+                ) : (
+                    <>
+                        <View style={styles.listCard}>
+                            {others.map((entry, index) => (
+                                <View
+                                    key={`${entry.rank}-${entry.display_name}-${index}`}
+                                    style={[styles.row, index < others.length - 1 ? styles.rowBorder : null]}
+                                >
+                                    <Text style={[styles.rank, entry.rank <= 3 ? styles.rankTop : null]}>
+                                        {entry.rank}
+                                    </Text>
+                                    <View style={styles.body}>
+                                        <Text style={styles.name} numberOfLines={1}>
+                                            {entry.display_name}
+                                        </Text>
+                                        <Text style={styles.meta}>
+                                            {entry.correct}/{entry.attempted} correct · {entry.accuracy}%
+                                        </Text>
+                                    </View>
+                                    <View>
+                                        <Text style={styles.value}>{entry.xp.toLocaleString("en-IN")}</Text>
+                                        <Text style={styles.valueLabel}>XP</Text>
+                                    </View>
+                                </View>
+                            ))}
+                        </View>
+
+                        {myEntry ? (
+                            <View style={[styles.listCard, { backgroundColor: colors.primaryFixed }]}>
+                                <View style={styles.row}>
+                                    <Text style={[styles.rank, styles.rankTop]}>{myEntry.rank}</Text>
+                                    <View style={styles.body}>
+                                        <Text style={styles.name}>You</Text>
+                                        <Text style={styles.meta}>
+                                            {myEntry.correct}/{myEntry.attempted} correct ·{" "}
+                                            {myEntry.accuracy}%
+                                        </Text>
+                                    </View>
+                                    <View>
+                                        <Text style={styles.value}>
+                                            {myEntry.xp.toLocaleString("en-IN")}
+                                        </Text>
+                                        <Text style={styles.valueLabel}>XP</Text>
+                                    </View>
                                 </View>
                             </View>
-
-                            <View style={styles.xpBlock}>
-                                <Text style={styles.xpValue}>{entry.xp}</Text>
-                                <Text style={styles.xpLabel}>XP</Text>
-                            </View>
-                        </View>
-                    ))}
-                </Card>
-
-                <Card variant="elevated" style={styles.rankCard}>
-                    <View style={layout.row}>
-                        <View style={[layout.center, styles.rankIcon]}>
-                            <Text style={styles.rankEmoji}>🏆</Text>
-                        </View>
-                        <View style={styles.rankCopy}>
-                            <Text style={styles.rankTitle}>Your Rank: #{currentUserRank}</Text>
-                            <Text style={styles.rankHint}>
-                                Keep solving questions to climb the leaderboard!
-                            </Text>
-                        </View>
-                    </View>
-                </Card>
-
-                <Button
-                    title="Practice Now"
-                    onPress={() => router.push("/(tabs)/practice")}
-                    variant="primary"
-                    style={styles.practiceButton}
-                />
+                        ) : null}
+                    </>
+                )}
             </ScrollView>
         </SafeAreaView>
     );

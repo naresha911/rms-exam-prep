@@ -22,6 +22,7 @@ import {
 } from "@/lib/tests";
 import { PaperListStatus, Test, TestAttemptSummary } from "@/types";
 import { useAppStore } from "@/store/useAppStore";
+import { useProfileStats } from "@/hooks/useProfileStats";
 import { trackEvent, EVENTS } from "@/lib/analytics";
 import { t, setLanguage } from "@/lib/i18n";
 
@@ -67,7 +68,8 @@ function statusLabel(status: PaperListStatus): string {
 }
 
 export default function MockTestsScreen() {
-    const { user, onboardingData, streak, preferences } = useAppStore();
+    const { user, onboardingData, preferences } = useAppStore();
+    const { stats } = useProfileStats();
     const styles = useThemedStyles(createStyles);
     const colors = useColors();
     const targetClass = normalizeStudentStandard(user?.target_class || onboardingData.targetClass);
@@ -271,7 +273,7 @@ export default function MockTestsScreen() {
                 highlight="Cadet"
                 subtitle={t("tests.headerSubtitle", { class: targetClass })}
                 avatarUri={user?.avatar_url}
-                streak={streak || 0}
+                streak={stats?.streak || 0}
                 onPressProfile={() => router.push("/(tabs)/me")}
             />
 
