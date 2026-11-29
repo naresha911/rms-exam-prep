@@ -5,7 +5,7 @@ import { useColors, useThemedStyles, type ColorPalette } from '../../../theme';
 import { QuestionCardShell } from '../QuestionCardShell';
 import { OptionStack } from '../OptionStack';
 import { LatexText } from '../LatexText';
-import { shellFromShared } from '../shellHelpers';
+import { shellFromShared, stemFigure } from '../shellHelpers';
 import type { SharedQuestionProps } from '../types';
 
 function createStyles(colors: ColorPalette) {
@@ -33,6 +33,7 @@ export const McqInlineMath: React.FC<SharedQuestionProps> = (props) => {
     const colors = useColors();
     const shell = shellFromShared(props);
     const chips = props.question.presentationHints?.inlineMathChips;
+    const figure = stemFigure(props.question);
     const browseRevealed =
         props.mode === 'browse' &&
         (props.solveStatus === 'correct' || props.solveStatus === 'incorrect');
@@ -67,6 +68,7 @@ export const McqInlineMath: React.FC<SharedQuestionProps> = (props) => {
                     ) : null}
                 </View>
             }
+            {...(figure ? { context: figure } : {})}
         >
             <OptionStack
                 options={props.question.options}

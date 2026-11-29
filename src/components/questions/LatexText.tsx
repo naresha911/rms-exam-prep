@@ -1,7 +1,13 @@
 import React from 'react';
 import { Text, View, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { MathView } from 'expo-mathjax';
-import { containsLatex, parseLatexSegments, type LatexSegment } from '../../utils/latex';
+import {
+    hasBlockContent,
+    parseMathBlocks,
+    parseLatexSegments,
+    type LatexSegment,
+    type MathLine,
+} from '../../utils/latex';
 
 interface LatexTextProps {
     content?: string | null;
@@ -40,6 +46,33 @@ function groupSegments(segments: LatexSegment[]): Array<InlineRun | DisplayRun> 
     return blocks;
 }
 
+/** `**bold**` runs inside a prose segment, so solutions keep their emphasis. */
+const BOLD_RE = /\*\*([^*\n]+)\*\*/g;
+
+const TextWithBold: React.FC<{
+    value: string;
+    style: StyleProp<TextStyle>;
+    boldWeight: TextStyle['fontWeight'];
+}> = ({ value, style, boldWeight }) => {
+    if (!value.includes('**')) return <Text style={style}>{value}</Text>;
+
+    const parts: React.ReactNode[] = [];
+    let last = 0;
+    let match: RegExpExecArray | null;
+    BOLD_RE.lastIndex = 0;
+    while ((match = BOLD_RE.exec(value)) !== null) {
+        if (match.index > last) parts.push(value.slice(last, match.index));
+        parts.push(
+            <Text key={`b-${match.index}`} style={[style, { fontWeight: boldWeight }]}>
+                {match[1]}
+            </Text>,
+        );
+        last = match.index + match[0].length;
+    }
+    if (last < value.length) parts.push(value.slice(last));
+    return <Text style={style}>{parts}</Text>;
+};
+
 /** Renders mixed prose and TeX. Inline math stays on the text line; display math is its own block. */
 export const LatexText: React.FC<LatexTextProps> = ({
     content,
@@ -64,46 +97,110 @@ export const LatexText: React.FC<LatexTextProps> = ({
 
     if (!text) return null;
 
-    if (!containsLatex(text)) {
+    const renderLine = (segments: MathLine, key: string) => {
+        const blocks = groupSegments(segments);
+        return (
+            <View key={key} style={styles.inlineRow}>
+                {blocks.map((block, blockIndex) => {
+                    if (block.kind === 'display') {
+                        return (
+                            <View key={`${key}-d-${blockIndex}`} style={styles.displayMath}>
+                                <MathView tex={block.value} display color={color} fontSize={fontSize + 2} />
+                            </View>
+                        );
+                    }
+                    return block.segments.map((segment, segmentIndex) => {
+                        if (segment.type === 'text') {
+                            if (!segment.value) return null;
+                            return (
+                                <TextWithBold
+                                    key={`${key}-t-${blockIndex}-${segmentIndex}`}
+                                    value={segment.value}
+                                    style={[textStyle, styles.inlineText, style]}
+                                    boldWeight={fontWeight === '700' ? '800' : '700'}
+                                />
+                            );
+                        }
+                        return (
+                            <View
+                                key={`${key}-m-${blockIndex}-${segmentIndex}`}
+                                style={styles.inlineMath}
+                            >
+                                <MathView
+                                    tex={segment.value}
+                                    display={false}
+                                    color={color}
+                                    fontSize={fontSize}
+                                />
+                            </View>
+                        );
+                    });
+                })}
+            </View>
+        );
+    };
+
+    // Plain prose with no math, lists, tables or emphasis stays a single Text node.
+    if (!hasBlockContent(text)) {
         return <Text style={[textStyle, style]}>{text}</Text>;
     }
 
-    const blocks = groupSegments(parseLatexSegments(text));
+    const blocks = parseMathBlocks(text);
     const alignStyle = align === 'center' ? styles.alignCenter : styles.alignLeft;
 
     return (
         <View style={[styles.stack, alignStyle, containerStyle]}>
             {blocks.map((block, index) => {
-                if (block.kind === 'display') {
+                if (block.kind === 'bullets') {
                     return (
-                        <View key={index} style={styles.displayMath}>
-                            <MathView tex={block.value} display color={color} fontSize={fontSize + 2} />
+                        <View key={`b-${index}`} style={styles.list}>
+                            {block.items.map((item, itemIndex) => (
+                                <View key={`b-${index}-${itemIndex}`} style={styles.bulletRow}>
+                                    <Text style={[textStyle, styles.bulletMark]}>•</Text>
+                                    <View style={styles.bulletBody}>
+                                        {renderLine(item, `b-${index}-${itemIndex}`)}
+                                    </View>
+                                </View>
+                            ))}
+                        </View>
+                    );
+                }
+
+                if (block.kind === 'table') {
+                    return (
+                        <View key={`t-${index}`} style={styles.table}>
+                            {block.header ? (
+                                <View style={[styles.tableRow, styles.tableHeaderRow]}>
+                                    {block.header.map((cell, cellIndex) => (
+                                        <View key={`th-${cellIndex}`} style={styles.tableCell}>
+                                            {renderLine(
+                                                cell.map((segment) =>
+                                                    segment.type === 'text'
+                                                        ? { ...segment, value: segment.value.trim() }
+                                                        : segment,
+                                                ),
+                                                `th-${index}-${cellIndex}`,
+                                            )}
+                                        </View>
+                                    ))}
+                                </View>
+                            ) : null}
+                            {block.rows.map((row, rowIndex) => (
+                                <View key={`tr-${rowIndex}`} style={styles.tableRow}>
+                                    {row.map((cell, cellIndex) => (
+                                        <View key={`td-${cellIndex}`} style={styles.tableCell}>
+                                            {renderLine(cell, `td-${index}-${rowIndex}-${cellIndex}`)}
+                                        </View>
+                                    ))}
+                                </View>
+                            ))}
                         </View>
                     );
                 }
 
                 return (
-                    <View key={index} style={styles.inlineRow}>
-                        {block.segments.map((segment, segmentIndex) => {
-                            if (segment.type === 'text') {
-                                if (!segment.value) return null;
-                                return (
-                                    <Text key={segmentIndex} style={[textStyle, styles.inlineText, style]}>
-                                        {segment.value}
-                                    </Text>
-                                );
-                            }
-                            return (
-                                <View key={segmentIndex} style={styles.inlineMath}>
-                                    <MathView
-                                        tex={segment.value}
-                                        display={false}
-                                        color={color}
-                                        fontSize={fontSize}
-                                    />
-                                </View>
-                            );
-                        })}
+                    <View key={`p-${index}`} style={styles.paragraph}>
+                        {block.lines.map((line, lineIndex) => renderLine(line, `p-${index}-${lineIndex}`))}
                     </View>
                 );
             })}
@@ -122,6 +219,10 @@ const styles = StyleSheet.create({
     alignCenter: {
         alignItems: 'center',
     },
+    paragraph: {
+        width: '100%',
+        gap: 2,
+    },
     inlineRow: {
         width: '100%',
         flexDirection: 'row',
@@ -139,6 +240,41 @@ const styles = StyleSheet.create({
         width: '100%',
         alignItems: 'center',
         marginVertical: 8,
+    },
+    list: {
+        width: '100%',
+        gap: 4,
+    },
+    bulletRow: {
+        width: '100%',
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 6,
+    },
+    bulletBody: {
+        flex: 1,
+    },
+    bulletMark: {
+        minWidth: 10,
+    },
+    table: {
+        width: '100%',
+        borderWidth: 1,
+        borderColor: 'rgba(127,127,127,0.35)',
+        borderRadius: 6,
+        overflow: 'hidden',
+    },
+    tableRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+    },
+    tableHeaderRow: {
+        backgroundColor: 'rgba(127,127,127,0.12)',
+    },
+    tableCell: {
+        flex: 1,
+        paddingHorizontal: 8,
+        paddingVertical: 6,
     },
 });
 

@@ -6,7 +6,7 @@ import { QuestionCardShell } from '../QuestionCardShell';
 import { OptionStack } from '../OptionStack';
 import { StemText } from '../StemText';
 import { LatexText } from '../LatexText';
-import { shellFromShared } from '../shellHelpers';
+import { shellFromShared, stemFigure } from '../shellHelpers';
 import type { SharedQuestionProps } from '../types';
 
 function parseAssertionReason(stem: string, assertion?: string, reason?: string) {
@@ -23,6 +23,9 @@ function parseAssertionReason(stem: string, assertion?: string, reason?: string)
 
 function createStyles(colors: ColorPalette) {
     return {
+        stack: {
+            gap: SPACING[2],
+        },
         well: {
             backgroundColor: colors.surfaceContainerHigh,
             borderRadius: BORDER_RADIUS.xl,
@@ -74,37 +77,24 @@ export const AssertionReason: React.FC<SharedQuestionProps> = (props) => {
     const browseRevealed =
         props.mode === 'browse' &&
         (props.solveStatus === 'correct' || props.solveStatus === 'incorrect');
+    const figure = stemFigure(props.question);
 
     return (
         <QuestionCardShell
             {...shell}
             stem={<StemText>Choose the correct option about Assertion (A) and Reason (R).</StemText>}
             context={
-                <View style={styles.well}>
-                    <View style={styles.block}>
-                        <View style={[styles.chip, styles.chipA]}>
-                            <Text style={[styles.chipText, styles.chipAText]}>A</Text>
-                        </View>
-                        <View style={styles.copy}>
-                            <Text style={styles.label}>Assertion (A)</Text>
-                            <LatexText
-                                content={assertion}
-                                color={colors.onSurface}
-                                fontSize={15}
-                                fontFamily={TYPOGRAPHY.fontFamily.medium}
-                                lineHeight={22}
-                            />
-                        </View>
-                    </View>
-                    {reason ? (
+                <View style={styles.stack}>
+                    {figure}
+                    <View style={styles.well}>
                         <View style={styles.block}>
-                            <View style={[styles.chip, styles.chipR]}>
-                                <Text style={[styles.chipText, styles.chipRText]}>R</Text>
+                            <View style={[styles.chip, styles.chipA]}>
+                                <Text style={[styles.chipText, styles.chipAText]}>A</Text>
                             </View>
                             <View style={styles.copy}>
-                                <Text style={styles.label}>Reason (R)</Text>
+                                <Text style={styles.label}>Assertion (A)</Text>
                                 <LatexText
-                                    content={reason}
+                                    content={assertion}
                                     color={colors.onSurface}
                                     fontSize={15}
                                     fontFamily={TYPOGRAPHY.fontFamily.medium}
@@ -112,7 +102,24 @@ export const AssertionReason: React.FC<SharedQuestionProps> = (props) => {
                                 />
                             </View>
                         </View>
-                    ) : null}
+                        {reason ? (
+                            <View style={styles.block}>
+                                <View style={[styles.chip, styles.chipR]}>
+                                    <Text style={[styles.chipText, styles.chipRText]}>R</Text>
+                                </View>
+                                <View style={styles.copy}>
+                                    <Text style={styles.label}>Reason (R)</Text>
+                                    <LatexText
+                                        content={reason}
+                                        color={colors.onSurface}
+                                        fontSize={15}
+                                        fontFamily={TYPOGRAPHY.fontFamily.medium}
+                                        lineHeight={22}
+                                    />
+                                </View>
+                            </View>
+                        ) : null}
+                    </View>
                 </View>
             }
         >

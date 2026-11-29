@@ -6,7 +6,7 @@ import { QuestionCardShell } from '../QuestionCardShell';
 import { OptionStack } from '../OptionStack';
 import { StemText } from '../StemText';
 import { LatexText } from '../LatexText';
-import { shellFromShared } from '../shellHelpers';
+import { shellFromShared, stemFigure } from '../shellHelpers';
 import type { SharedQuestionProps, MatchingListItem } from '../types';
 
 function createStyles(colors: ColorPalette) {
@@ -71,6 +71,7 @@ export const MatchingLists: React.FC<SharedQuestionProps> = (props) => {
     const listI = lists?.listI ?? [];
     const listII = lists?.listII ?? [];
     const showMatrix = listI.length > 0 && listII.length > 0;
+    const figure = stemFigure(props.question);
     const browseRevealed =
         props.mode === 'browse' &&
         (props.solveStatus === 'correct' || props.solveStatus === 'incorrect');
@@ -95,7 +96,9 @@ export const MatchingLists: React.FC<SharedQuestionProps> = (props) => {
                             ))}
                         </View>
                     </View>
-                ) : null
+                ) : (
+                    figure
+                )
             }
         >
             <OptionStack

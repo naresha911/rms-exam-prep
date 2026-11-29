@@ -35,11 +35,12 @@ export type PaperValidationIssue = {
     blocking: boolean;
 };
 
-type TranslationRow = { language_code: string; question_text?: string | null; hint?: string | null; explanation?: string | null; explanation_diagram_path?: string | null };
+type TranslationRow = { language_code: string; question_text?: string | null; hint?: string | null; explanation?: string | null; explanation_diagram_path?: string | null; explanation_diagram_svg?: string | null };
 type OptionTranslationRow = {
     language_code: string;
     option_text?: string | null;
     option_image_path?: string | null;
+    option_svg?: string | null;
 };
 
 function pickTranslation<T extends { language_code: string }>(
@@ -142,6 +143,7 @@ export function mapSessionPayload(
                 display_order: opt.display_order ?? null,
                 option_text: ot?.option_text || '',
                 option_image_path: ot?.option_image_path ?? null,
+                option_svg: ot?.option_svg ?? null,
                 is_correct: !!opt.is_correct,
             };
         });
@@ -155,10 +157,12 @@ export function mapSessionPayload(
             question_type: questionType,
             has_diagram: !!entry.has_diagram,
             diagram_path: entry.diagram_path ?? null,
+            diagram_svg: entry.diagram_svg ?? null,
             question_text: picked?.question_text || 'Question text unavailable',
             hint: picked?.hint || null,
             explanation: picked?.explanation || undefined,
             explanation_diagram_path: picked?.explanation_diagram_path || null,
+            explanation_diagram_svg: picked?.explanation_diagram_svg || null,
             options,
             supported: isSupportedPaperQuestionType(questionType),
         };

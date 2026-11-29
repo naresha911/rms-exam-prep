@@ -6,7 +6,7 @@ import { QuestionCardShell } from '../QuestionCardShell';
 import { OptionStack } from '../OptionStack';
 import { StemText } from '../StemText';
 import { LatexText } from '../LatexText';
-import { shellFromShared } from '../shellHelpers';
+import { shellFromShared, stemFigure } from '../shellHelpers';
 import type { SharedQuestionProps, FractionNode } from '../types';
 
 function FractionView({ node }: { node: FractionNode }) {
@@ -30,31 +30,35 @@ export const McqEquation: React.FC<SharedQuestionProps> = (props) => {
         props.mode === 'browse' &&
         (props.solveStatus === 'correct' || props.solveStatus === 'incorrect');
     const stemText = props.question.question_text || 'Solve the given arithmetic equation:';
+    const figure = stemFigure(props.question);
 
     return (
         <QuestionCardShell
             {...shell}
             stem={<StemText>{stemText}</StemText>}
             context={
-                <View style={styles.equationBox}>
-                    {equation?.left && equation?.right ? (
-                        <View style={styles.equationRow}>
-                            <FractionView node={equation.left} />
-                            <Text style={styles.operator}>{equation.operator || '+'}</Text>
-                            <FractionView node={equation.right} />
-                            <Text style={styles.operator}>=</Text>
-                            <Text style={styles.unknown}>?</Text>
-                        </View>
-                    ) : (
-                        <LatexText
-                            content={equation?.text || props.question.question_text || ''}
-                            color={colors.onSurface}
-                            fontSize={20}
-                            fontFamily={TYPOGRAPHY.fontFamily.semibold}
-                            fontWeight="600"
-                            align="center"
-                        />
-                    )}
+                <View style={styles.stack}>
+                    {figure}
+                    <View style={styles.equationBox}>
+                        {equation?.left && equation?.right ? (
+                            <View style={styles.equationRow}>
+                                <FractionView node={equation.left} />
+                                <Text style={styles.operator}>{equation.operator || '+'}</Text>
+                                <FractionView node={equation.right} />
+                                <Text style={styles.operator}>=</Text>
+                                <Text style={styles.unknown}>?</Text>
+                            </View>
+                        ) : (
+                            <LatexText
+                                content={equation?.text || props.question.question_text || ''}
+                                color={colors.onSurface}
+                                fontSize={20}
+                                fontFamily={TYPOGRAPHY.fontFamily.semibold}
+                                fontWeight="600"
+                                align="center"
+                            />
+                        )}
+                    </View>
                 </View>
             }
         >
@@ -73,6 +77,9 @@ export const McqEquation: React.FC<SharedQuestionProps> = (props) => {
 
 function createStyles(colors: ColorPalette) {
     return {
+        stack: {
+            gap: SPACING[2],
+        },
         equationBox: {
             backgroundColor: colors.surfaceContainerHigh,
             borderRadius: BORDER_RADIUS.xl,

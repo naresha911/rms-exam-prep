@@ -36,6 +36,7 @@ export { deriveOptionState } from './optionState';
 export { QuestionCardShell } from './QuestionCardShell';
 export { OptionStack } from './OptionStack';
 export { FigureOptionTile } from './FigureOptionTile';
+export { FigureBlock, InlineSvg, normaliseSvg } from './FigureBlock';
 export { StemText } from './StemText';
 export { QuestionRenderer } from './QuestionRenderer';
 export { QuestionAssist } from './QuestionAssist';

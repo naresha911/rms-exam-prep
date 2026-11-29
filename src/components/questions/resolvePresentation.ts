@@ -44,7 +44,7 @@ function tagsInclude(tags: string[] | undefined, ...needles: string[]): boolean 
 export function getContentFlags(question: QuestionRenderItem): QuestionContentFlags {
     const options = question.options ?? [];
     const hints = question.presentationHints;
-    const hasOptionImages = options.some((o) => !!o.option_image_path);
+    const hasOptionImages = options.some((o) => !!o.option_image_path || !!o.option_svg);
     const hasProblemFigures = !!(hints?.problemFigureUris && hints.problemFigureUris.length > 0);
     const hasEquation = !!(
         hints?.equation ||
@@ -61,7 +61,7 @@ export function getContentFlags(question: QuestionRenderItem): QuestionContentFl
     const optionsAreCodeLike = optionsLookCodeLike(options, question.question_text);
 
     return {
-        hasDiagram: !!(question.has_diagram || question.diagram_path),
+        hasDiagram: !!(question.has_diagram || question.diagram_path || question.diagram_svg),
         hasOptionImages,
         hasProblemFigures,
         hasEquation,

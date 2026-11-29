@@ -11,6 +11,7 @@ import {
 } from '../../theme';
 import { MaterialIcon } from '../ui/MaterialIcon';
 import { LatexText } from './LatexText';
+import { InlineSvg, normaliseSvg } from './FigureBlock';
 import type { QuestionOption } from '../../types';
 import type { QuestionUiMode, SelectionMode } from './types';
 import { deriveOptionState } from './optionState';
@@ -143,6 +144,7 @@ export const FigureOptionTile: React.FC<FigureOptionTileProps> = ({
     });
     const disabledReveal =
         (mode === 'browse' && browseRevealed) || (mode !== 'browse' && !!revealed);
+    const svg = option.option_svg && normaliseSvg(option.option_svg) ? option.option_svg : null;
 
     return (
         <Pressable
@@ -167,6 +169,8 @@ export const FigureOptionTile: React.FC<FigureOptionTileProps> = ({
             <View style={styles.plate}>
                 {option.option_image_path ? (
                     <Image source={{ uri: option.option_image_path }} style={styles.image} resizeMode="contain" />
+                ) : svg ? (
+                    <InlineSvg svg={svg} width="100%" height={72} />
                 ) : (
                     <LatexText
                         content={option.option_text || ''}

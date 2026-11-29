@@ -509,6 +509,7 @@ export default function PaperSessionScreen() {
                         hint={current.hint}
                         solution={current.explanation}
                         solutionDiagramUri={current.explanation_diagram_path}
+                        solutionDiagramSvg={current.explanation_diagram_svg}
                         answered={!!selected}
                         revealed={!!revealedById[current.question_id]}
                         isCorrect={

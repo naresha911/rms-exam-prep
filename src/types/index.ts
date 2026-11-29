@@ -107,6 +107,8 @@ export interface Question {
     difficulty: Difficulty;
     has_diagram: boolean;
     diagram_path: string | null;
+    /** Inline SVG markup for an AI-drawn diagram. */
+    diagram_svg?: string | null;
     marks: number;
     negative_marks: number;
     year: number | null;
@@ -121,6 +123,8 @@ export interface Question {
     hint?: string | null;
     explanation?: string;
     explanation_diagram_path?: string | null;
+    /** Inline SVG markup for a drawn solution diagram. */
+    explanation_diagram_svg?: string | null;
 }
 
 // Question Option
@@ -133,6 +137,8 @@ export interface QuestionOption {
     // Joined fields
     option_text?: string;
     option_image_path?: string | null;
+    /** Inline SVG markup for a drawn option figure. */
+    option_svg?: string | null;
 }
 
 // Complete question with options for practice
@@ -265,16 +271,19 @@ export interface PaperSessionQuestion {
     question_type: QuestionType;
     has_diagram: boolean;
     diagram_path: string | null;
+    diagram_svg?: string | null;
     question_text: string;
     hint?: string | null;
     explanation?: string;
     explanation_diagram_path?: string | null;
+    explanation_diagram_svg?: string | null;
     options: {
         id: string;
         option_key: string;
         display_order: number | null;
         option_text: string;
         option_image_path?: string | null;
+        option_svg?: string | null;
         is_correct?: boolean;
     }[];
     supported: boolean;

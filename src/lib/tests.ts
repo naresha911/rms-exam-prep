@@ -147,17 +147,20 @@ export type TestSessionQuestion = {
     question_type?: TestQuestionType;
     has_diagram?: boolean;
     diagram_path?: string | null;
+    diagram_svg?: string | null;
     section?: string | null;
     marks?: number;
     negative_marks?: number;
     explanation?: string;
     hint?: string | null;
     explanation_diagram_path?: string | null;
+    explanation_diagram_svg?: string | null;
     options: {
         id: string;
         option_key: string;
         option_text: string;
         option_image_path?: string | null;
+        option_svg?: string | null;
         is_correct: boolean;
         display_order?: number | null;
     }[];
@@ -173,11 +176,12 @@ type TestQuestionType =
     | 'short_answer'
     | 'comprehension';
 
-type TranslationRow = { language_code: string; question_text?: string | null; hint?: string | null; explanation?: string | null; explanation_diagram_path?: string | null };
+type TranslationRow = { language_code: string; question_text?: string | null; hint?: string | null; explanation?: string | null; explanation_diagram_path?: string | null; explanation_diagram_svg?: string | null };
 type OptionTranslationRow = {
     language_code: string;
     option_text?: string | null;
     option_image_path?: string | null;
+    option_svg?: string | null;
 };
 
 function pickTranslation<T extends { language_code: string }>(
@@ -209,6 +213,7 @@ function mapRpcQuestions(payload: any, preferredLanguage: string): {
                 display_order: opt.display_order ?? i,
                 option_text: ot?.option_text || opt.option_text || '',
                 option_image_path: ot?.option_image_path ?? opt.option_image_path ?? null,
+                option_svg: ot?.option_svg ?? opt.option_svg ?? null,
                 is_correct: !!opt.is_correct,
             };
         });
@@ -220,10 +225,12 @@ function mapRpcQuestions(payload: any, preferredLanguage: string): {
             question_type: (entry.question_type || 'mcq_single') as TestQuestionType,
             has_diagram: !!entry.has_diagram,
             diagram_path: entry.diagram_path ?? null,
+            diagram_svg: entry.diagram_svg ?? null,
             question_text: picked?.question_text || entry.question_text || 'Question text unavailable',
             hint: picked?.hint || entry.hint || null,
             explanation: picked?.explanation || entry.explanation || undefined,
             explanation_diagram_path: picked?.explanation_diagram_path || entry.explanation_diagram_path || null,
+            explanation_diagram_svg: picked?.explanation_diagram_svg || entry.explanation_diagram_svg || null,
             options,
         };
     });
@@ -254,6 +261,7 @@ function mapNestedTestDetails(test: any, preferredLanguage: string): TestSession
                     display_order: opt.display_order ?? i,
                     option_text: ot?.option_text || '',
                     option_image_path: ot?.option_image_path ?? null,
+                    option_svg: ot?.option_svg ?? null,
                     is_correct: !!opt.is_correct,
                 };
             });
@@ -265,10 +273,12 @@ function mapNestedTestDetails(test: any, preferredLanguage: string): TestSession
                 question_type: (q.question_type || 'mcq_single') as TestQuestionType,
                 has_diagram: !!q.has_diagram,
                 diagram_path: q.diagram_path ?? null,
+                diagram_svg: q.diagram_svg ?? null,
                 question_text: picked?.question_text || 'Question text unavailable',
                 hint: picked?.hint || null,
                 explanation: picked?.explanation || undefined,
                 explanation_diagram_path: picked?.explanation_diagram_path || null,
+                explanation_diagram_svg: picked?.explanation_diagram_svg || null,
                 options,
             } as TestSessionQuestion;
         })
@@ -295,7 +305,7 @@ export async function getTestSessionQuestions(testId: string, preferredLanguage 
                     question_translations (*),
                     question_options (
                         id, option_key, is_correct, display_order,
-                        option_translations (language_code, option_text, option_image_path)
+                        option_translations (language_code, option_text, option_image_path, option_svg)
                     )
                 )
             )

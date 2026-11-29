@@ -2,18 +2,23 @@ import React from 'react';
 import { QuestionCardShell } from '../QuestionCardShell';
 import { OptionStack } from '../OptionStack';
 import { StemText } from '../StemText';
-import { shellFromShared } from '../shellHelpers';
+import { shellFromShared, stemFigure } from '../shellHelpers';
 import type { SharedQuestionProps } from '../types';
 
 /** Longer option text / coding-decoding — stacked radio rows. */
 export const McqTextStack: React.FC<SharedQuestionProps> = (props) => {
     const shell = shellFromShared(props);
+    const figure = stemFigure(props.question);
     const browseRevealed =
         props.mode === 'browse' &&
         (props.solveStatus === 'correct' || props.solveStatus === 'incorrect');
 
     return (
-        <QuestionCardShell {...shell} stem={<StemText>{props.question.question_text || ''}</StemText>}>
+        <QuestionCardShell
+            {...shell}
+            stem={<StemText>{props.question.question_text || ''}</StemText>}
+            {...(figure ? { context: figure } : {})}
+        >
             <OptionStack
                 options={props.question.options}
                 selectedValue={props.selectedValue}

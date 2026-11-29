@@ -26,18 +26,21 @@ interface TestQuestion {
     question_type?: "mcq_single" | "true_false" | "assertion_reason" | "matching" | "mcq_multi" | "fill_blank" | "short_answer" | "comprehension";
     has_diagram?: boolean;
     diagram_path?: string | null;
+    diagram_svg?: string | null;
     section?: string | null;
     options: {
         id: string;
         option_key: string;
         option_text: string;
         option_image_path?: string | null;
+        option_svg?: string | null;
         is_correct: boolean;
         display_order?: number | null;
     }[];
     hint?: string | null;
     explanation?: string;
     explanation_diagram_path?: string | null;
+    explanation_diagram_svg?: string | null;
 }
 
 export default function TestSessionScreen() {
@@ -138,17 +141,20 @@ export default function TestSessionScreen() {
                     question_type: q.question_type || "mcq_single",
                     has_diagram: !!q.has_diagram,
                     diagram_path: q.diagram_path ?? null,
+                    diagram_svg: q.diagram_svg ?? null,
                     options: (q.question_options || []).map((opt: any, i: number) => ({
                         id: opt.id,
                         option_key: opt.option_key,
                         option_text: opt.option_translations?.[0]?.option_text || "",
-                        option_image_path: opt.option_image_path ?? null,
+                        option_image_path: opt.option_translations?.[0]?.option_image_path ?? null,
+                        option_svg: opt.option_translations?.[0]?.option_svg ?? null,
                         is_correct: opt.is_correct,
                         display_order: opt.display_order ?? i,
                     })),
                     hint: q.question_translations?.[0]?.hint || undefined,
                     explanation: q.question_translations?.[0]?.explanation || undefined,
                     explanation_diagram_path: q.question_translations?.[0]?.explanation_diagram_path || undefined,
+                    explanation_diagram_svg: q.question_translations?.[0]?.explanation_diagram_svg || undefined,
                 }));
                 setQuestions(transformed);
             } else {
@@ -162,17 +168,20 @@ export default function TestSessionScreen() {
                         question_type: q.question_type || 'mcq_single',
                         has_diagram: !!q.has_diagram,
                         diagram_path: q.diagram_path ?? null,
+                        diagram_svg: q.diagram_svg ?? null,
                         options: (q.question_options || []).map((opt: any, i: number) => ({
                             id: opt.id,
                             option_key: opt.option_key,
                             option_text: opt.option_translations?.[0]?.option_text || '',
-                            option_image_path: opt.option_image_path ?? null,
+                            option_image_path: opt.option_translations?.[0]?.option_image_path ?? null,
+                            option_svg: opt.option_translations?.[0]?.option_svg ?? null,
                             is_correct: opt.is_correct,
                             display_order: opt.display_order ?? i,
                         })),
                         hint: q.question_translations?.[0]?.hint || undefined,
                         explanation: q.question_translations?.[0]?.explanation || undefined,
                         explanation_diagram_path: q.question_translations?.[0]?.explanation_diagram_path || undefined,
+                        explanation_diagram_svg: q.question_translations?.[0]?.explanation_diagram_svg || undefined,
                     })));
                 } else setQuestions([]);
             }
@@ -480,6 +489,7 @@ export default function TestSessionScreen() {
                                     hint={currentQuestion.hint}
                                     solution={currentQuestion.explanation}
                                     solutionDiagramUri={currentQuestion.explanation_diagram_path}
+                                    solutionDiagramSvg={currentQuestion.explanation_diagram_svg}
                                     answered={!!selectedOptionId}
                                     revealed={!!revealedById[currentQuestion.id]}
                                     isCorrect={

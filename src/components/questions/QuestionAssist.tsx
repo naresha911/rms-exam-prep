@@ -5,6 +5,7 @@ import { useColors, useThemedStyles, type ColorPalette } from '../../theme';
 import { MascotDisplay } from '../shared/MascotDisplay';
 import { MaterialIcon } from '../ui/MaterialIcon';
 import { LatexText } from './LatexText';
+import { InlineSvg, normaliseSvg } from './FigureBlock';
 import { hasTextContent } from '../../utils/latex';
 import { t } from '../../lib/i18n';
 
@@ -12,6 +13,7 @@ interface QuestionAssistProps {
     hint?: string | null;
     solution?: string | null;
     solutionDiagramUri?: string | null;
+    solutionDiagramSvg?: string | null;
     answered: boolean;
     revealed: boolean;
     isCorrect?: boolean;
@@ -139,6 +141,15 @@ function createStyles(colors: ColorPalette) {
             borderRadius: BORDER_RADIUS.lg,
             backgroundColor: colors.figurePlate,
         },
+        diagramPlate: {
+            width: '100%' as const,
+            height: 200,
+            borderRadius: BORDER_RADIUS.lg,
+            backgroundColor: colors.figurePlate,
+            padding: SPACING[2],
+            alignItems: 'center' as const,
+            justifyContent: 'center' as const,
+        },
     };
 }
 
@@ -146,6 +157,7 @@ export const QuestionAssist: React.FC<QuestionAssistProps> = ({
     hint,
     solution,
     solutionDiagramUri,
+    solutionDiagramSvg,
     answered,
     revealed,
     isCorrect = false,
@@ -157,7 +169,8 @@ export const QuestionAssist: React.FC<QuestionAssistProps> = ({
     const styles = useThemedStyles(createStyles);
     const colors = useColors();
     const hasHint = hasTextContent(hint);
-    const hasSolution = hasTextContent(solution) || !!solutionDiagramUri;
+    const solutionSvg = solutionDiagramSvg && normaliseSvg(solutionDiagramSvg) ? solutionDiagramSvg : null;
+    const hasSolution = hasTextContent(solution) || !!solutionDiagramUri || !!solutionSvg;
     const [hintOpen, setHintOpen] = useState(false);
     const [solutionOpen, setSolutionOpen] = useState(false);
     const requestedReveal = React.useRef(false);
@@ -271,6 +284,10 @@ export const QuestionAssist: React.FC<QuestionAssistProps> = ({
                                         style={styles.diagram}
                                         resizeMode="contain"
                                     />
+                                ) : solutionSvg ? (
+                                    <View style={styles.diagramPlate}>
+                                        <InlineSvg svg={solutionSvg} width="100%" height={200} />
+                                    </View>
                                 ) : null}
                             </>
                         ) : (

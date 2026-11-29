@@ -1,11 +1,11 @@
 import React from 'react';
-import { Image, Text, View } from 'react-native';
+import { View, Text } from 'react-native';
 import { BORDER_RADIUS, SPACING, TYPOGRAPHY } from '../../../constants';
 import { useThemedStyles, type ColorPalette } from '../../../theme';
 import { QuestionCardShell } from '../QuestionCardShell';
 import { OptionStack } from '../OptionStack';
 import { StemText } from '../StemText';
-import { shellFromShared } from '../shellHelpers';
+import { shellFromShared, stemFigure } from '../shellHelpers';
 import type { SharedQuestionProps } from '../types';
 
 function createStyles(colors: ColorPalette) {
@@ -16,19 +16,6 @@ function createStyles(colors: ColorPalette) {
             padding: SPACING[3],
             alignItems: 'center' as const,
             gap: SPACING[2],
-        },
-        plate: {
-            width: '100%' as const,
-            minHeight: 180,
-            borderRadius: BORDER_RADIUS.lg,
-            backgroundColor: colors.figurePlate,
-            alignItems: 'center' as const,
-            justifyContent: 'center' as const,
-            padding: SPACING[2],
-        },
-        diagram: {
-            width: '100%' as const,
-            height: 180,
         },
         caption: {
             fontFamily: TYPOGRAPHY.fontFamily.medium,
@@ -42,7 +29,7 @@ function createStyles(colors: ColorPalette) {
 export const McqDiagram: React.FC<SharedQuestionProps> = (props) => {
     const styles = useThemedStyles(createStyles);
     const shell = shellFromShared(props);
-    const path = props.question.diagram_path;
+    const figure = stemFigure(props.question);
     const browseRevealed =
         props.mode === 'browse' &&
         (props.solveStatus === 'correct' || props.solveStatus === 'incorrect');
@@ -52,16 +39,12 @@ export const McqDiagram: React.FC<SharedQuestionProps> = (props) => {
             {...shell}
             stem={<StemText>{props.question.question_text || ''}</StemText>}
             context={
-                <View style={styles.well}>
-                    <View style={styles.plate}>
-                        {path ? (
-                            <Image source={{ uri: path }} style={styles.diagram} resizeMode="contain" />
-                        ) : (
-                            <Text style={styles.caption}>Diagram unavailable</Text>
-                        )}
+                figure ? (
+                    <View style={styles.well}>
+                        {figure}
+                        <Text style={styles.caption}>Figure</Text>
                     </View>
-                    <Text style={styles.caption}>Figure</Text>
-                </View>
+                ) : null
             }
         >
             <OptionStack

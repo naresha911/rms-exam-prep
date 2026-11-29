@@ -60,6 +60,8 @@ export const OptionStack: React.FC<OptionStackProps> = ({
                         key={option.id}
                         label={option.option_key.toUpperCase()}
                         text={option.option_text || ''}
+                        imageUri={option.option_image_path ?? null}
+                        svg={option.option_svg ?? null}
                         state={state}
                         onPress={
                             interactive && !disabledReveal && onSelect

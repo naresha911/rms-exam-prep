@@ -158,9 +158,12 @@ export default function PracticeSessionScreen() {
                     hint: q.question_translations?.[0]?.hint || null,
                     explanation: q.question_translations?.[0]?.explanation || "",
                     explanation_diagram_path: q.question_translations?.[0]?.explanation_diagram_path || null,
+                    explanation_diagram_svg: q.question_translations?.[0]?.explanation_diagram_svg || null,
                     options: (q.question_options || []).map((opt: any) => ({
                         ...opt,
                         option_text: opt.option_translations?.[0]?.option_text || "",
+                        option_image_path: opt.option_translations?.[0]?.option_image_path ?? null,
+                        option_svg: opt.option_translations?.[0]?.option_svg ?? null,
                     })),
                 }));
                 setQuestions(transformedQuestions);
@@ -381,6 +384,7 @@ export default function PracticeSessionScreen() {
                         hint={currentQuestion.hint}
                         solution={currentQuestion.explanation}
                         solutionDiagramUri={currentQuestion.explanation_diagram_path}
+                        solutionDiagramSvg={currentQuestion.explanation_diagram_svg}
                         answered={showFeedback}
                         revealed={showFeedback}
                         isCorrect={isCorrect}

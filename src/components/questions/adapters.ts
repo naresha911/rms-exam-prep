@@ -30,6 +30,7 @@ export function paperQuestionToRenderItem(q: PaperSessionQuestion): QuestionRend
         display_order: o.display_order,
         option_text: o.option_text,
         option_image_path: o.option_image_path ?? null,
+        option_svg: o.option_svg ?? null,
     }));
 
     return {
@@ -38,12 +39,14 @@ export function paperQuestionToRenderItem(q: PaperSessionQuestion): QuestionRend
         question_type: q.question_type,
         has_diagram: q.has_diagram,
         diagram_path: q.diagram_path,
+        diagram_svg: q.diagram_svg ?? null,
         marks: q.marks,
         negative_marks: q.negative_marks,
         question_text: q.question_text,
         hint: q.hint,
         explanation: q.explanation,
         explanation_diagram_path: q.explanation_diagram_path,
+        explanation_diagram_svg: q.explanation_diagram_svg ?? null,
         options,
     };
 }
@@ -54,6 +57,7 @@ export interface MinimalTestQuestion {
     question_type?: PracticeQuestion['question_type'];
     has_diagram?: boolean;
     diagram_path?: string | null;
+    diagram_svg?: string | null;
     marks?: number;
     negative_marks?: number;
     difficulty?: PracticeQuestion['difficulty'];
@@ -64,12 +68,14 @@ export interface MinimalTestQuestion {
         option_key: string;
         option_text?: string;
         option_image_path?: string | null;
+        option_svg?: string | null;
         is_correct?: boolean;
         display_order?: number | null;
     }[];
     hint?: string | null;
     explanation?: string;
     explanation_diagram_path?: string | null;
+    explanation_diagram_svg?: string | null;
 }
 
 /** Map mock/sectional/speed test question → QuestionRenderItem. */
@@ -82,6 +88,7 @@ export function testQuestionToRenderItem(q: MinimalTestQuestion): QuestionRender
         display_order: o.display_order ?? i,
         option_text: o.option_text,
         option_image_path: o.option_image_path ?? null,
+        option_svg: o.option_svg ?? null,
     }));
 
     return {
@@ -90,6 +97,7 @@ export function testQuestionToRenderItem(q: MinimalTestQuestion): QuestionRender
         question_type: q.question_type ?? 'mcq_single',
         has_diagram: q.has_diagram ?? false,
         diagram_path: q.diagram_path ?? null,
+        diagram_svg: q.diagram_svg ?? null,
         marks: q.marks ?? 1,
         negative_marks: q.negative_marks ?? 0,
         difficulty: q.difficulty ?? 'medium',
@@ -99,6 +107,7 @@ export function testQuestionToRenderItem(q: MinimalTestQuestion): QuestionRender
         hint: q.hint,
         explanation: q.explanation,
         explanation_diagram_path: q.explanation_diagram_path,
+        explanation_diagram_svg: q.explanation_diagram_svg ?? null,
         options,
     };
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { SPACING, TYPOGRAPHY } from '../../constants';
 import {
     layout,
@@ -11,6 +11,7 @@ import {
 } from '../../theme';
 import { MaterialIcon } from '../ui/MaterialIcon';
 import { LatexText } from './LatexText';
+import { InlineSvg, normaliseSvg } from './FigureBlock';
 import { useResponsive } from '../../hooks/useResponsive';
 
 export type OptionRowState = OptionVisualState;
@@ -18,6 +19,10 @@ export type OptionRowState = OptionVisualState;
 interface OptionRowProps {
     label: string;
     text: string;
+    /** Storage path or URL for an option crop. */
+    imageUri?: string | null;
+    /** Inline SVG markup for a drawn option figure. */
+    svg?: string | null;
     state?: OptionRowState;
     onPress?: () => void;
 }
@@ -88,6 +93,13 @@ function createStyles(colors: ColorPalette) {
         textWrap: {
             flex: 1,
             justifyContent: 'center' as const,
+            gap: 6,
+        },
+        optionImage: {
+            width: '100%' as const,
+            height: 96,
+            borderRadius: 8,
+            backgroundColor: colors.figurePlate,
         },
     };
 }
@@ -124,12 +136,15 @@ const BADGE_TEXT = {
 export const OptionRow: React.FC<OptionRowProps> = ({
     label,
     text,
+    imageUri,
+    svg,
     state = 'default',
     onPress,
 }) => {
     const styles = useThemedStyles(createStyles);
     const chrome = optionChrome(useColors());
     const { isTablet } = useResponsive();
+    const svgMarkup = svg && normaliseSvg(svg) ? svg : null;
 
     return (
         <Pressable
@@ -163,14 +178,25 @@ export const OptionRow: React.FC<OptionRowProps> = ({
                 </Text>
             </View>
             <View style={styles.textWrap}>
-                <LatexText
-                    content={text}
-                    color={chrome[state].text}
-                    fontSize={isTablet ? 16.5 : 15}
-                    fontFamily={TYPOGRAPHY.fontFamily.medium}
-                    fontWeight="500"
-                    lineHeight={isTablet ? 24 : 22}
-                />
+                {imageUri ? (
+                    <Image
+                        source={{ uri: imageUri }}
+                        style={styles.optionImage}
+                        resizeMode="contain"
+                    />
+                ) : svgMarkup ? (
+                    <InlineSvg svg={svgMarkup} width="100%" height={96} />
+                ) : null}
+                {text ? (
+                    <LatexText
+                        content={text}
+                        color={chrome[state].text}
+                        fontSize={isTablet ? 16.5 : 15}
+                        fontFamily={TYPOGRAPHY.fontFamily.medium}
+                        fontWeight="500"
+                        lineHeight={isTablet ? 24 : 22}
+                    />
+                ) : null}
             </View>
             {state === 'correct' ? (
                 <View style={styles.icon}>

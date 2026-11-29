@@ -183,7 +183,7 @@ export const fetchPracticeQuestions = async (
         .select(`
       *,
       question_translations (*),
-      question_options (id, option_key, is_correct, display_order, option_translations (option_text))
+      question_options (id, option_key, is_correct, display_order, option_translations (option_text, option_svg))
     `)
         .eq('is_active', true)
         .eq('question_type', 'mcq_single');
@@ -218,7 +218,7 @@ export const fetchQuestionDetails = async (questionId: string) => {
       question_translations (*),
       question_options (
         id, option_key, is_correct, display_order,
-        option_translations (option_text, option_image_path)
+        option_translations (option_text, option_image_path, option_svg)
       )
     `)
         .eq('id', questionId)
@@ -379,7 +379,7 @@ export const fetchPaperDetails = async (paperId: string, admin = false) => {
                     question_translations (*),
                     question_options (
                         id, option_key, is_correct, display_order,
-                        option_translations (option_text, option_image_path)
+                        option_translations (option_text, option_image_path, option_svg)
                     )
                 )
             )
