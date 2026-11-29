@@ -11,6 +11,9 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { GradientProgressBar } from "../../components/shared/GradientProgressBar";
 import { MaterialIcon } from "../../components/ui/MaterialIcon";
 import { QuestionPalette, type PaletteState } from "../../components/test/QuestionPalette";
+import { SessionTabs, type SessionTab } from "../../components/test/SessionTabs";
+import { LiveAnalysis } from "../../components/test/LiveAnalysis";
+import { useSessionAnalysis, type AnalysisQuestion } from "../../components/test/useSessionAnalysis";
 import { QuestionRenderer, QuestionAssist, testQuestionToRenderItem } from "../../components/questions";
 import { SPACING, TYPOGRAPHY, BORDER_RADIUS, getExamStructureForStandard, getStandardIdFallback, normalizeStudentStandard } from "../../constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
@@ -82,6 +85,7 @@ export default function TestSessionScreen() {
     const [loading, setLoading] = useState(true);
     const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
     const [revealedById, setRevealedById] = useState<Record<string, boolean>>({});
+    const [activeTab, setActiveTab] = useState<SessionTab>("session");
 
     useEffect(() => {
         loadQuestions();
@@ -319,7 +323,6 @@ export default function TestSessionScreen() {
     };
 
     const answeredCount = Object.keys(answers).length;
-    const flaggedCount = flagged.size;
     const currentQuestion = questions[currentIndex];
     const progress = questions.length > 0 ? (currentIndex + 1) / questions.length : 0;
     const isLowTime = timeRemaining < 300;
@@ -334,6 +337,28 @@ export default function TestSessionScreen() {
         });
         return result;
     }, [questions, flagged, answers, currentIndex]);
+
+    const analysisQuestions: AnalysisQuestion[] = useMemo(
+        () =>
+            questions.map((question) => ({
+                id: question.id,
+                correctAnswer: question.options.find((option) => option.is_correct)?.id ?? "",
+                section: question.section ?? null,
+            })),
+        [questions],
+    );
+    const analysis = useSessionAnalysis({
+        questions: analysisQuestions,
+        answers,
+        marked: flagged,
+        currentIndex,
+    });
+
+    /** Jump from the analysis tab back into the session at that question. */
+    const handleJumpToQuestion = (index: number) => {
+        setCurrentIndex(index);
+        setActiveTab("session");
+    };
 
     if (loading) {
         return (
@@ -445,6 +470,26 @@ export default function TestSessionScreen() {
                 </View>
             </View>
 
+            <View style={[styles.tabBar, isTablet ? styles.tabBarTablet : null]}>
+                <SessionTabs
+                    value={activeTab}
+                    onChange={setActiveTab}
+                    accuracy={analysis.accuracy}
+                    attempted={analysis.attempted}
+                    isTablet={isTablet}
+                />
+            </View>
+
+            {activeTab === "analysis" ? (
+                <LiveAnalysis
+                    analysis={analysis}
+                    currentIndex={currentIndex}
+                    progress={progress}
+                    timeCaption="Time left"
+                    timeValue={formatTime(timeRemaining)}
+                    onQuestionPress={handleJumpToQuestion}
+                />
+            ) : (
             <View style={[styles.body, isWide ? styles.bodyWide : null]}>
                 <View style={[styles.mainColumn, isWide ? styles.mainColumnWide : null]}>
                     {/* Main scrollable canvas */}
@@ -543,6 +588,7 @@ export default function TestSessionScreen() {
                     </View>
                 ) : null}
             </View>
+            )}
 
             {/* Submit confirmation modal */}
             {showSubmitConfirm && (
@@ -589,6 +635,15 @@ function createStyles(colors: ColorPalette) {
             backgroundColor: colors.sessionHeader,
         },
         headerTablet: {
+            paddingHorizontal: SPACING[6],
+        },
+        tabBar: {
+            paddingHorizontal: SPACING[4],
+            paddingTop: SPACING[3],
+            paddingBottom: SPACING[2],
+            backgroundColor: colors.background,
+        },
+        tabBarTablet: {
             paddingHorizontal: SPACING[6],
         },
         body: {

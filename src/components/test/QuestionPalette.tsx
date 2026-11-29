@@ -8,13 +8,24 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SPACING, TYPOGRAPHY } from "../../constants";
 import { layout, useThemedStyles, type ColorPalette } from "../../theme";
 
-export type PaletteState = "unanswered" | "answered" | "skipped" | "marked" | "current";
+export type PaletteState =
+    | "unanswered"
+    | "answered"
+    | "skipped"
+    | "marked"
+    | "correct"
+    | "wrong"
+    | "current";
 
 interface QuestionPaletteProps {
     total: number;
     current?: number;       // 1-based
     states?: Record<number, PaletteState>; // map of question index → state
     onQuestionPress?: (index: number) => void;
+    /** "full" (default) keeps the wide-rail layout; "compact" tightens the grid for the analysis tab. */
+    legendVariant?: "full" | "compact";
+    /** Set false when the palette already sits inside a scrollable parent. */
+    scrollable?: boolean;
     style?: any;
 }
 
@@ -23,15 +34,21 @@ const BUBBLE = {
     answered: "bubbleAnswered",
     skipped: "bubbleSkipped",
     marked: "bubbleMarked",
+    correct: "bubbleCorrect",
+    wrong: "bubbleWrong",
     current: "bubbleCurrent",
 } as const;
 
 const LEGEND = [
     { key: "answered", label: "Answered", dot: "legendAnswered" },
+    { key: "correct", label: "Correct", dot: "legendCorrect" },
+    { key: "wrong", label: "Wrong", dot: "legendWrong" },
     { key: "skipped", label: "Skipped", dot: "legendSkipped" },
     { key: "marked", label: "Marked for Review", dot: "legendMarked" },
     { key: "unanswered", label: "Unanswered", dot: "legendUnanswered" },
 ] as const;
+
+const COMPACT_LEGEND_KEYS = ["correct", "wrong", "marked", "unanswered"] as const;
 
 function createStyles(colors: ColorPalette) {
     return {
@@ -61,8 +78,16 @@ function createStyles(colors: ColorPalette) {
         },
         bubbleUnanswered: { borderColor: colors.outlineVariant },
         bubbleAnswered: { borderColor: colors["success-green"] },
-        bubbleSkipped: { borderColor: colors.error },
+        bubbleSkipped: { borderColor: colors.outline },
         bubbleMarked: { borderColor: colors["warning-amber"] },
+        bubbleCorrect: {
+            borderColor: colors.success,
+            backgroundColor: colors.successLight,
+        },
+        bubbleWrong: {
+            borderColor: colors.error,
+            backgroundColor: colors.errorLight,
+        },
         bubbleCurrent: {
             backgroundColor: colors.primary,
             borderColor: colors.primary,
@@ -71,6 +96,14 @@ function createStyles(colors: ColorPalette) {
             shadowOpacity: 0.3,
             shadowRadius: 4,
             elevation: 4,
+        },
+        bubbleCurrentCorrect: {
+            backgroundColor: colors.success,
+            borderColor: colors.success,
+        },
+        bubbleCurrentWrong: {
+            backgroundColor: colors.error,
+            borderColor: colors.error,
         },
         bubbleText: {
             fontFamily: TYPOGRAPHY.fontFamily.semibold,
@@ -99,12 +132,19 @@ function createStyles(colors: ColorPalette) {
             borderRadius: 6,
         },
         legendAnswered: { backgroundColor: colors["success-green"] },
-        legendSkipped: { backgroundColor: colors.error },
+        legendCorrect: { backgroundColor: colors.success },
+        legendWrong: { backgroundColor: colors.error },
+        legendSkipped: { backgroundColor: colors.outline },
         legendMarked: { backgroundColor: colors["warning-amber"] },
         legendUnanswered: {
             backgroundColor: "transparent",
             borderWidth: 2,
             borderColor: colors.outlineVariant,
+        },
+        legendCompact: {
+            flexDirection: "row" as const,
+            flexWrap: "wrap" as const,
+            gap: SPACING[3],
         },
         legendLabel: {
             fontFamily: TYPOGRAPHY.fontFamily.semibold,
@@ -120,6 +160,8 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
     current = 1,
     states = {},
     onQuestionPress,
+    legendVariant = "full",
+    scrollable = true,
     style,
 }) => {
     const styles = useThemedStyles(createStyles);
@@ -129,35 +171,51 @@ export const QuestionPalette: React.FC<QuestionPaletteProps> = ({
         return states[idx] ?? "unanswered";
     };
 
+    const legendItems =
+        legendVariant === "compact"
+            ? LEGEND.filter((item) =>
+                  (COMPACT_LEGEND_KEYS as readonly string[]).includes(item.key),
+              )
+            : LEGEND;
+
+    const bubbles = Array.from({ length: total }, (_, i) => {
+        const state = getState(i);
+        const isCurrent = state === "current";
+        const underlying = states[i];
+        return (
+            <Pressable
+                key={i}
+                onPress={() => onQuestionPress?.(i)}
+                style={({ pressed }) => [
+                    styles.bubble,
+                    styles[BUBBLE[state]],
+                    isCurrent && underlying === "correct" && styles.bubbleCurrentCorrect,
+                    isCurrent && underlying === "wrong" && styles.bubbleCurrentWrong,
+                    pressed && layout.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Question ${i + 1}, ${underlying ?? "unanswered"}`}
+            >
+                <Text style={[styles.bubbleText, isCurrent && styles.bubbleTextCurrent]}>
+                    {i + 1}
+                </Text>
+            </Pressable>
+        );
+    });
+
     return (
         <View style={[styles.container, style]}>
             <Text style={styles.header}>Question Palette</Text>
-            <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
-                {Array.from({ length: total }, (_, i) => {
-                    const state = getState(i);
-                    const isCurrent = state === "current";
-                    return (
-                        <Pressable
-                            key={i}
-                            onPress={() => onQuestionPress?.(i)}
-                            style={({ pressed }) => [
-                                styles.bubble,
-                                styles[BUBBLE[state]],
-                                pressed && layout.pressed,
-                            ]}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Question ${i + 1}`}
-                        >
-                            <Text style={[styles.bubbleText, isCurrent && styles.bubbleTextCurrent]}>
-                                {i + 1}
-                            </Text>
-                        </Pressable>
-                    );
-                })}
-            </ScrollView>
+            {scrollable ? (
+                <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
+                    {bubbles}
+                </ScrollView>
+            ) : (
+                <View style={styles.grid}>{bubbles}</View>
+            )}
 
-            <View style={styles.legend}>
-                {LEGEND.map((item) => (
+            <View style={[styles.legend, legendVariant === "compact" && styles.legendCompact]}>
+                {legendItems.map((item) => (
                     <View key={item.key} style={styles.legendItem}>
                         <View style={[styles.legendDot, styles[item.dot]]} />
                         <Text style={styles.legendLabel}>{item.label}</Text>

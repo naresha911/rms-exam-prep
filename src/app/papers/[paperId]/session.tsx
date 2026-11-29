@@ -17,6 +17,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { GradientProgressBar } from "@/components/shared/GradientProgressBar";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { QuestionRenderer, QuestionAssist, paperQuestionToRenderItem } from "@/components/questions";
+import { SessionTabs, type SessionTab } from "@/components/test/SessionTabs";
+import { LiveAnalysis } from "@/components/test/LiveAnalysis";
+import { useSessionAnalysis, type AnalysisQuestion } from "@/components/test/useSessionAnalysis";
 import { SPACING, TYPOGRAPHY, BORDER_RADIUS } from "@/constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
@@ -64,6 +67,7 @@ export default function PaperSessionScreen() {
     const [warnings, setWarnings] = useState<PaperValidationIssue[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [revealedById, setRevealedById] = useState<Record<string, boolean>>({});
+    const [activeTab, setActiveTab] = useState<SessionTab>("session");
 
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const questionStartedAt = useRef<number>(Date.now());
@@ -411,6 +415,19 @@ export default function PaperSessionScreen() {
         return `${mins}:${secs.toString().padStart(2, "0")}`;
     };
 
+    // Derived above the loading/error early returns so the hook order stays stable.
+    const analysisQuestions: AnalysisQuestion[] = questions.map((q) => ({
+        id: q.question_id,
+        correctAnswer: q.options.find((option) => option.is_correct)?.id ?? "",
+        section: q.section ?? null,
+    }));
+    const analysis = useSessionAnalysis({
+        questions: analysisQuestions,
+        answers,
+        marked: flagged,
+        currentIndex,
+    });
+
     if (loading) {
         return (
             <SafeAreaView style={styles.container}>
@@ -437,6 +454,20 @@ export default function PaperSessionScreen() {
     const progress = (currentIndex + 1) / questions.length;
     const isLowTime = timeRemaining < 300;
     const selected = answers[current.question_id];
+
+    /** Jump from the analysis tab; persist the question being left first. */
+    const handleJumpToQuestion = (index: number) => {
+        const target = questions[index];
+        if (!target) return;
+        const prev = questions[currentIndex];
+        if (prev && prev.question_id !== target.question_id) {
+            persistAnswer(prev.question_id, answers[prev.question_id] || null, flagged);
+        }
+        questionStartedAt.current = Date.now();
+        setCurrentIndex(index);
+        setActiveTab("session");
+        persistLocal();
+    };
 
     return (
         <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
@@ -468,6 +499,27 @@ export default function PaperSessionScreen() {
                 <GradientProgressBar progress={progress} />
             </View>
 
+            <View style={[styles.tabBar, isTablet ? styles.tabBarTablet : null]}>
+                <SessionTabs
+                    value={activeTab}
+                    onChange={setActiveTab}
+                    accuracy={analysis.accuracy}
+                    attempted={analysis.attempted}
+                    isTablet={isTablet}
+                />
+            </View>
+
+            {activeTab === "analysis" ? (
+                <LiveAnalysis
+                    analysis={analysis}
+                    currentIndex={currentIndex}
+                    progress={progress}
+                    timeCaption={t("papers.timeLeft")}
+                    timeValue={formatTime(timeRemaining)}
+                    onQuestionPress={handleJumpToQuestion}
+                />
+            ) : (
+                <>
             {warnings.length > 0 && (
                 <View style={styles.warnBanner}>
                     <Text style={styles.warnText}>{warnings[0].message}</Text>
@@ -560,6 +612,8 @@ export default function PaperSessionScreen() {
                 )}
                 </View>
             </View>
+                </>
+            )}
 
             {showSubmitConfirm && (
                 <View style={styles.modalOverlay}>
@@ -628,6 +682,17 @@ function createStyles(colors: ColorPalette) {
             width: "100%" as const,
             maxWidth: 720,
             alignSelf: "center" as const,
+        },
+        tabBar: {
+            paddingHorizontal: SPACING[4],
+            paddingTop: SPACING[3],
+            paddingBottom: SPACING[1],
+            width: "100%" as const,
+            maxWidth: 720,
+            alignSelf: "center" as const,
+        },
+        tabBarTablet: {
+            paddingHorizontal: SPACING[6],
         },
         warnBanner: {
             marginHorizontal: SPACING[4],

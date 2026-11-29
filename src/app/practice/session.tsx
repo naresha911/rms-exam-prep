@@ -10,6 +10,9 @@ import { GradientProgressBar } from "../../components/shared/GradientProgressBar
 import { EmptyState } from "../../components/ui/EmptyState";
 import { MaterialIcon } from "../../components/ui/MaterialIcon";
 import { QuestionRenderer, QuestionAssist } from "../../components/questions";
+import { SessionTabs, type SessionTab } from "../../components/test/SessionTabs";
+import { LiveAnalysis } from "../../components/test/LiveAnalysis";
+import { useSessionAnalysis, type AnalysisQuestion } from "../../components/test/useSessionAnalysis";
 import { fetchPracticeQuestions, toggleBookmark, reportQuestion } from "../../lib/supabase";
 import { PracticeQuestion } from "../../types";
 import { useAppStore, isAutoShowSolution } from "../../store/useAppStore";
@@ -59,6 +62,15 @@ function createStyles(colors: ColorPalette) {
             alignItems: "center" as const,
             gap: SPACING[1],
         },
+        tabBar: {
+            paddingHorizontal: SPACING[4],
+            paddingTop: SPACING[3],
+            paddingBottom: SPACING[2],
+            backgroundColor: colors.background,
+        },
+        tabBarTablet: {
+            paddingHorizontal: SPACING[6],
+        },
         scrollContent: {
             padding: SPACING[4],
             paddingBottom: SPACING[4],
@@ -98,6 +110,12 @@ function createStyles(colors: ColorPalette) {
     };
 }
 
+function formatElapsed(totalSeconds: number) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
 export default function PracticeSessionScreen() {
     const router = useRouter();
     const { subjectId, topicId, count } = useLocalSearchParams<{
@@ -120,6 +138,10 @@ export default function PracticeSessionScreen() {
     const [correctCount, setCorrectCount] = useState(0);
     const [sessionStartTime] = useState(Date.now());
     const [isBookmarked, setIsBookmarked] = useState(false);
+    const [activeTab, setActiveTab] = useState<SessionTab>("session");
+    const [elapsedSeconds, setElapsedSeconds] = useState(0);
+    // option_key per answered question, kept for the live analysis surface
+    const [answers, setAnswers] = useState<Record<string, string>>({});
 
     const questionCount = parseInt(count || "10", 10);
     const subjectIdNum = parseInt(subjectId || "0", 10);
@@ -134,6 +156,12 @@ export default function PracticeSessionScreen() {
         loadQuestions();
         trackEvent(EVENTS.PRACTICE_STARTED, { subjectId: subjectIdNum, topicId: topicIdNum ?? null, count: questionCount });
     }, []);
+
+    useEffect(() => {
+        if (loading) return;
+        const tick = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
+        return () => clearInterval(tick);
+    }, [loading]);
 
     const loadQuestions = async () => {
         setLoading(true);
@@ -182,12 +210,25 @@ export default function PracticeSessionScreen() {
     const isLastQuestion = currentIndex === questions.length - 1;
     const progress = (currentIndex + 1) / questions.length;
 
+    const analysisQuestions: AnalysisQuestion[] = questions.map((question) => ({
+        id: question.id,
+        correctAnswer:
+            question.options.find((opt) => opt.is_correct)?.option_key ?? "",
+    }));
+    const analysis = useSessionAnalysis({
+        questions: analysisQuestions,
+        answers,
+        currentIndex,
+    });
+    const elapsedLabel = formatElapsed(elapsedSeconds);
+
     const handleSelectOption = (optionKey: string) => {
         if (showFeedback) return;
         setSelectedOption(optionKey);
     };
 
     const handleSubmit = () => {
+        if (showFeedback) return;
         if (!selectedOption) {
             Alert.alert("Select an answer", "Please select an option to continue.");
             return;
@@ -198,6 +239,7 @@ export default function PracticeSessionScreen() {
 
         setIsCorrect(correct || false);
         setShowFeedback(true);
+        setAnswers((prev) => ({ ...prev, [currentQuestion.id]: selectedOption }));
 
         if (correct) {
             setCorrectCount((c) => c + 1);
@@ -253,6 +295,20 @@ export default function PracticeSessionScreen() {
             setShowFeedback(false);
             setIsCorrect(false);
         }
+    };
+
+    /** Jump from the analysis tab: restore that question exactly as it was left. */
+    const handleJumpToQuestion = (index: number) => {
+        const target = questions[index];
+        const priorAnswer = target ? answers[target.id] : undefined;
+        setCurrentIndex(index);
+        setSelectedOption(priorAnswer ?? null);
+        setShowFeedback(priorAnswer !== undefined);
+        setIsCorrect(
+            priorAnswer !== undefined &&
+                priorAnswer === target?.options.find((opt) => opt.is_correct)?.option_key,
+        );
+        setActiveTab("session");
     };
 
     const handleFinish = () => {
@@ -346,79 +402,102 @@ export default function PracticeSessionScreen() {
                 </View>
             </View>
 
-            {/* Main scrollable content */}
-            <ScrollView
-                style={layout.fill}
-                contentContainerStyle={[
-                    styles.scrollContent,
-                    isTablet ? styles.scrollContentTablet : null,
-                ]}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-            >
-                <View style={styles.contentColumn}>
-                    {/* Progress bar */}
-                    <View style={styles.progressSection}>
-                        <GradientProgressBar progress={progress} height={8} style={styles.progressBar} />
-                    </View>
-
-                    {/* Question presentation — shared variants via QuestionRenderer */}
-                    <View style={styles.optionsContainer}>
-                        <QuestionRenderer
-                            question={currentQuestion}
-                            mode="practice"
-                            selectionMode="option_key"
-                            selectedValue={selectedOption}
-                            revealed={showFeedback}
-                            onSelect={handleSelectOption}
-                            questionNumber={currentIndex + 1}
-                            counterTotal={questions.length}
-                            showBookmark={false}
-                            showFooter={false}
-                            debugSource="PracticeSession"
-                        />
-                    </View>
-
-                    <QuestionAssist
-                        key={currentQuestion.id}
-                        hint={currentQuestion.hint}
-                        solution={currentQuestion.explanation}
-                        solutionDiagramUri={currentQuestion.explanation_diagram_path}
-                        solutionDiagramSvg={currentQuestion.explanation_diagram_svg}
-                        answered={showFeedback}
-                        revealed={showFeedback}
-                        isCorrect={isCorrect}
-                        correctOptionLabel={currentQuestion.options.find((opt) => opt.is_correct)?.option_key?.toUpperCase()}
-                        autoShowSolution={isAutoShowSolution(preferences)}
-                    />
-
-                    {/* Bottom padding for sticky CTA */}
-                    <View style={styles.bottomPadding} />
-                </View>
-            </ScrollView>
-
-            {/* Stitch-style sticky bottom CTA */}
-            <View style={[styles.ctaBar, { paddingBottom: Math.max(insets.bottom, SPACING[4]) }]}>
-                <View style={styles.ctaBarInner}>
-                    {showFeedback ? (
-                        <Button
-                            title={isLastQuestion ? "See Results" : "Next Question"}
-                            onPress={handleNext}
-                            fullWidth
-                            size="lg"
-                            iconRight="arrow_forward"
-                        />
-                    ) : (
-                        <Button
-                            title="Check Answer"
-                            onPress={handleSubmit}
-                            fullWidth
-                            size="lg"
-                            disabled={!selectedOption}
-                        />
-                    )}
-                </View>
+            <View style={[styles.tabBar, isTablet ? styles.tabBarTablet : null]}>
+                <SessionTabs
+                    value={activeTab}
+                    onChange={setActiveTab}
+                    accuracy={analysis.accuracy}
+                    attempted={analysis.attempted}
+                    isTablet={isTablet}
+                />
             </View>
+
+            {activeTab === "analysis" ? (
+                <LiveAnalysis
+                    analysis={analysis}
+                    currentIndex={currentIndex}
+                    progress={progress}
+                    timeCaption="Elapsed"
+                    timeValue={elapsedLabel}
+                    onQuestionPress={handleJumpToQuestion}
+                />
+            ) : (
+                <>
+                    {/* Main scrollable content */}
+                    <ScrollView
+                        style={layout.fill}
+                        contentContainerStyle={[
+                            styles.scrollContent,
+                            isTablet ? styles.scrollContentTablet : null,
+                        ]}
+                        showsVerticalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled"
+                    >
+                        <View style={styles.contentColumn}>
+                            {/* Progress bar */}
+                            <View style={styles.progressSection}>
+                                <GradientProgressBar progress={progress} height={8} style={styles.progressBar} />
+                            </View>
+
+                            {/* Question presentation — shared variants via QuestionRenderer */}
+                            <View style={styles.optionsContainer}>
+                                <QuestionRenderer
+                                    question={currentQuestion}
+                                    mode="practice"
+                                    selectionMode="option_key"
+                                    selectedValue={selectedOption}
+                                    revealed={showFeedback}
+                                    onSelect={handleSelectOption}
+                                    questionNumber={currentIndex + 1}
+                                    counterTotal={questions.length}
+                                    showBookmark={false}
+                                    showFooter={false}
+                                    debugSource="PracticeSession"
+                                />
+                            </View>
+
+                            <QuestionAssist
+                                key={currentQuestion.id}
+                                hint={currentQuestion.hint}
+                                solution={currentQuestion.explanation}
+                                solutionDiagramUri={currentQuestion.explanation_diagram_path}
+                                solutionDiagramSvg={currentQuestion.explanation_diagram_svg}
+                                answered={showFeedback}
+                                revealed={showFeedback}
+                                isCorrect={isCorrect}
+                                correctOptionLabel={currentQuestion.options.find((opt) => opt.is_correct)?.option_key?.toUpperCase()}
+                                autoShowSolution={isAutoShowSolution(preferences)}
+                            />
+
+                            {/* Bottom padding for sticky CTA */}
+                            <View style={styles.bottomPadding} />
+                        </View>
+                    </ScrollView>
+
+                    {/* Stitch-style sticky bottom CTA — Session tab only */}
+                    <View style={[styles.ctaBar, { paddingBottom: Math.max(insets.bottom, SPACING[4]) }]}>
+                        <View style={styles.ctaBarInner}>
+                            {showFeedback ? (
+                                <Button
+                                    title={isLastQuestion ? "See Results" : "Next Question"}
+                                    onPress={handleNext}
+                                    fullWidth
+                                    size="lg"
+                                    iconRight="arrow_forward"
+                                />
+                            ) : (
+                                <Button
+                                    title="Check Answer"
+                                    onPress={handleSubmit}
+                                    fullWidth
+                                    size="lg"
+                                    disabled={!selectedOption}
+                                />
+                            )}
+                        </View>
+                    </View>
+                </>
+            )}
         </SafeAreaView>
     );
 }
