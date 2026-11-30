@@ -2,7 +2,7 @@
 import { Pressable, Text, View } from "react-native";
 import { Avatar } from "../ui/Avatar";
 import { MaterialIcon } from "../ui/MaterialIcon";
-import { BORDER_RADIUS, SPACING, TYPOGRAPHY } from "../../constants";
+import { BORDER_RADIUS, SPACING, TYPOGRAPHY, formatAdmissionClass } from "../../constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
 import type { ProfileStats, StudentProfile } from "../../types";
 
@@ -149,7 +149,7 @@ export function ProfileHero({ user, stats, onPressEdit, onPressSettings }: Profi
                         </Text>
                         <View style={styles.classPill}>
                             <Text style={styles.classPillText}>
-                                {user?.target_class ? `AISSEE Class ${user.target_class}` : "AISSEE Prep"}
+                                {user?.target_class ? `AISSEE ${formatAdmissionClass(user.target_class)}` : "AISSEE Prep"}
                             </Text>
                         </View>
                         <Text style={styles.editHint}>Edit profile</Text>

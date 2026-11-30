@@ -284,6 +284,16 @@ export function normalizeStudentStandard(value: string | null | undefined): '5' 
     return '5';
 }
 
+/** AISSEE admission class for a stored student standard: 5 → "6", 8 → "9". */
+export function getAdmissionClass(standard: string | null | undefined): '6' | '9' {
+    return normalizeStudentStandard(standard) === '8' ? '9' : '6';
+}
+
+/** User-facing admission class label, e.g. "Class 6". */
+export function formatAdmissionClass(standard: string | null | undefined): string {
+    return `Class ${getAdmissionClass(standard)}`;
+}
+
 export function getExamStructureForStandard(standard: string | null | undefined) {
     return normalizeStudentStandard(standard) === '8'
         ? EXAM_STRUCTURE.class8

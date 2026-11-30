@@ -18,7 +18,7 @@ import {
     loadLocalPaperSession,
 } from "@/lib/papers";
 import { useAppStore } from "@/store/useAppStore";
-import { BORDER_RADIUS, SPACING, TYPOGRAPHY, getExamStructureForStandard, normalizeStudentStandard } from "@/constants";
+import { BORDER_RADIUS, SPACING, TYPOGRAPHY, getExamStructureForStandard, normalizeStudentStandard, getAdmissionClass } from "@/constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "@/theme";
 import { PaperAttemptSummary, PaperWithQuestions } from "@/types";
 import { trackEvent, EVENTS } from "@/lib/analytics";
@@ -298,13 +298,13 @@ export default function PaperDetailScreen() {
                 </View>
                 <Text style={styles.title}>{paper.title}</Text>
                 <Text style={styles.subtitle}>
-                    {t("papers.detailSubtitle", { class: targetClass })}
+                    {t("papers.detailSubtitle", { class: getAdmissionClass(targetClass) })}
                 </Text>
 
                 <Card variant="elevated" style={styles.detailsCard}>
                     <View style={styles.infoList}>
                         <InfoRow icon="calendar_today" label={t("papers.year")} value={String(paper.year)} />
-                        <InfoRow icon="school" label={t("papers.class")} value={`Class ${targetClass}`} />
+                        <InfoRow icon="school" label={t("papers.class")} value={`Class ${getAdmissionClass(targetClass)}`} />
                         <InfoRow icon="help" label={t("papers.questions")} value={String(questionCount)} />
                         <InfoRow icon="stars" label={t("papers.totalMarks")} value={String(marks)} />
                         <InfoRow icon="schedule" label={t("papers.duration")} value={`${duration} ${t("papers.minutes")}`} />

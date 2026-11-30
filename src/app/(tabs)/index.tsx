@@ -6,7 +6,7 @@ import { MascotDisplay } from "../../components/shared/MascotDisplay";
 import { MaterialIcon, MaterialIconName } from "../../components/ui/MaterialIcon";
 import { useAppStore } from "../../store/useAppStore";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { BORDER_RADIUS, SHADOWS, SPACING, TYPOGRAPHY, normalizeStudentStandard } from "../../constants";
+import { BORDER_RADIUS, SHADOWS, SPACING, TYPOGRAPHY, normalizeStudentStandard, formatAdmissionClass } from "../../constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
 
 type StudyVariant = "mocks" | "papers" | "drill";
@@ -386,7 +386,7 @@ export default function HomeScreen() {
                 {displayName}
               </Text>
               <Text style={styles.headerClass} numberOfLines={1} maxFontSizeMultiplier={1.15}>
-                Class {targetClass}
+                {formatAdmissionClass(targetClass)}
               </Text>
             </View>
           </Pressable>

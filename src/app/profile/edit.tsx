@@ -35,8 +35,8 @@ type TargetClass = "5" | "8";
 type ExamMedium = "en" | "hi";
 
 const TARGET_CLASS_OPTIONS: { value: TargetClass; label: string }[] = [
-    { value: "5", label: "Class 5 (V)" },
-    { value: "8", label: "Class 8 (VIII)" },
+    { value: "5", label: "Class 6 (VI)" },
+    { value: "8", label: "Class 9 (IX)" },
 ];
 
 function createStyles(colors: ColorPalette) {

@@ -10,7 +10,7 @@ import { MaterialIcon, MaterialIconName } from "@/components/ui/MaterialIcon";
 import { MascotDisplay } from "@/components/shared/MascotDisplay";
 import { fetchMyTestAttemptSummaries, fetchTestMeta, getTestListStatus } from "@/lib/tests";
 import { useAppStore } from "@/store/useAppStore";
-import { SPACING, TYPOGRAPHY, getExamStructureForStandard, normalizeStudentStandard } from "@/constants";
+import { SPACING, TYPOGRAPHY, getExamStructureForStandard, normalizeStudentStandard, getAdmissionClass } from "@/constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "@/theme";
 import { TestAttemptSummary, TestWithSections } from "@/types";
 import { trackEvent, EVENTS } from "@/lib/analytics";
@@ -279,13 +279,13 @@ export default function MockTestDetailScreen() {
                 </View>
                 <Text style={styles.title}>{test.title}</Text>
                 <Text style={styles.subtitle}>
-                    {t("tests.detailSubtitle", { class: targetClass })}
+                    {t("tests.detailSubtitle", { class: getAdmissionClass(targetClass) })}
                 </Text>
 
                 <Card variant="elevated" style={styles.detailsCard}>
                     <Text style={styles.cardTitle}>{t("tests.examDetails")}</Text>
                     <View style={styles.infoList}>
-                        <InfoRow icon="school" label={t("tests.class")} value={`Class ${targetClass}`} />
+                        <InfoRow icon="school" label={t("tests.class")} value={`Class ${getAdmissionClass(targetClass)}`} />
                         <InfoRow icon="help" label={t("tests.questions")} value={String(questionCount)} />
                         <InfoRow icon="stars" label={t("tests.totalMarks")} value={String(marks)} />
                         <InfoRow

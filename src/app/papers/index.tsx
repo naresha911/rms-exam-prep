@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { SPACING, normalizeStudentStandard } from "@/constants";
+import { SPACING, normalizeStudentStandard, formatAdmissionClass, getAdmissionClass } from "@/constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "@/theme";
 import { TopAppBar } from "@/components/ui/TopAppBar";
 import { Button } from "@/components/ui/Button";
@@ -66,6 +66,13 @@ function statusLabel(status: PaperListStatus): string {
         default:
             return t("papers.statusUnattempted");
     }
+}
+
+/** Admin badge: DB standard id (1/2) → admission class label. */
+function standardBadge(standardId: number): string {
+    if (standardId === 1) return formatAdmissionClass('5');
+    if (standardId === 2) return formatAdmissionClass('8');
+    return String(standardId);
 }
 
 export default function PapersScreen() {
@@ -287,7 +294,7 @@ export default function PapersScreen() {
             <TopAppBar
                 title="AISSEE"
                 highlight="Cadet"
-                subtitle={t("papers.headerSubtitle", { class: targetClass })}
+                subtitle={t("papers.headerSubtitle", { class: getAdmissionClass(targetClass) })}
                 avatarUri={user?.avatar_url}
                 streak={stats?.streak || 0}
                 onPressProfile={() => router.push("/(tabs)/me")}
@@ -351,7 +358,7 @@ export default function PapersScreen() {
                     ) : papers.length === 0 ? (
                         <EmptyState
                             title={t("papers.emptyTitle")}
-                            description={t("papers.emptyBody", { class: targetClass })}
+                            description={t("papers.emptyBody", { class: getAdmissionClass(targetClass) })}
                             mascot="thinking"
                         />
                     ) : (
@@ -371,7 +378,7 @@ export default function PapersScreen() {
                                     latestLabel={t("papers.latestExam")}
                                     badgeLabel={
                                         isAdmin
-                                            ? `${paper.standard_id === 1 ? '5th' : paper.standard_id === 2 ? '8th' : paper.standard_id}${paper.is_published ? '' : ' • Unpublished'}`
+                                            ? `${standardBadge(paper.standard_id)}${paper.is_published ? '' : ' • Unpublished'}`
                                             : undefined
                                     }
                                     metrics={cardMetrics(status, summary)}

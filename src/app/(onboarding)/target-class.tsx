@@ -23,30 +23,23 @@ function createStyles(colors: ColorPalette) {
             paddingTop: SPACING[4],
         },
         mascotWrapper: {
-            position: "relative" as const,
             alignItems: "center" as const,
+            gap: SPACING[2],
         },
         speechBubble: {
-            position: "absolute" as const,
-            top: -8,
-            right: -16,
-            backgroundColor: colors.surfaceContainerLowest,
+            backgroundColor: colors.surfaceContainerHigh,
             borderWidth: 1,
             borderColor: colors.outlineVariant,
             borderRadius: 12,
-            paddingHorizontal: 12,
+            paddingHorizontal: 14,
             paddingVertical: 8,
-            maxWidth: 180,
-            shadowColor: colors.overlay,
-            shadowOffset: { width: 0, height: 1 },
-            shadowOpacity: 0.05,
-            shadowRadius: 2,
-            elevation: 1,
+            maxWidth: 220,
         },
         speechText: {
             fontFamily: TYPOGRAPHY.fontFamily.medium,
             fontSize: TYPOGRAPHY.fontSize.sm,
-            color: colors.onSurfaceVariant,
+            color: colors.onSurface,
+            textAlign: "center" as const,
         },
         content: {
             paddingHorizontal: SPACING[4],
@@ -65,12 +58,6 @@ function createStyles(colors: ColorPalette) {
             textAlign: "center" as const,
             lineHeight: 32,
             marginBottom: SPACING[1],
-        },
-        questionSubtitle: {
-            fontFamily: TYPOGRAPHY.fontFamily.regular,
-            fontSize: TYPOGRAPHY.fontSize.base,
-            color: colors.onSurfaceVariant,
-            textAlign: "center" as const,
         },
         cardsContainer: {
             gap: SPACING[4],
@@ -111,10 +98,10 @@ export default function TargetClassScreen() {
         <SafeAreaView style={[layout.fill, styles.container]} edges={['top', 'bottom']}>
             <View style={styles.mascotSection}>
                 <View style={styles.mascotWrapper}>
-                    <MascotDisplay expression="thinking" size={160} />
                     <View style={styles.speechBubble}>
                         <Text style={styles.speechText}>Let's set your mission parameters!</Text>
                     </View>
+                    <MascotDisplay expression="thinking" size={160} />
                 </View>
             </View>
 
@@ -123,25 +110,22 @@ export default function TargetClassScreen() {
                     <Text style={styles.questionTitle}>
                         Which class are you preparing for?
                     </Text>
-                    <Text style={styles.questionSubtitle}>
-                        Choose the class you are studying in.
-                    </Text>
                 </View>
 
                 <View style={styles.cardsContainer}>
                     <BentoSelectCard
                         icon="school"
                         iconColor={colors.primary}
-                        title="Class 5"
-                        subtitle="Preparing for AISSEE Class 6"
+                        title="Class 6"
+                        subtitle="Admission to Class VI"
                         selected={onboardingData.targetClass === "5"}
                         onPress={() => handleSelect("5")}
                     />
                     <BentoSelectCard
                         icon="menu_book"
                         iconColor={colors.secondary}
-                        title="Class 8"
-                        subtitle="Preparing for AISSEE Class 9"
+                        title="Class 9"
+                        subtitle="Admission to Class IX"
                         selected={onboardingData.targetClass === "8"}
                         onPress={() => handleSelect("8")}
                     />

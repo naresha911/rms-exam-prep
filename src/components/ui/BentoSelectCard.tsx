@@ -72,6 +72,7 @@ function createStyles(colors: ColorPalette) {
             bottom: 0,
             left: 0,
             backgroundColor: colors.primaryFixed,
+            opacity: 0.35,
         },
     };
 }
@@ -101,6 +102,7 @@ export const BentoSelectCard: React.FC<BentoSelectCardProps> = ({
             accessibilityRole="button"
             accessibilityState={{ selected }}
         >
+            {selected ? <View style={styles.overlay} pointerEvents="none" /> : null}
             <View style={layout.rowBetween}>
                 <View style={styles.left}>
                     <View style={[layout.row, styles.titleRow]}>
@@ -113,7 +115,6 @@ export const BentoSelectCard: React.FC<BentoSelectCardProps> = ({
                     {selected ? <MaterialIcon name="check" size={14} color={colors.onPrimary} weight={700} /> : null}
                 </View>
             </View>
-            {selected ? <View style={styles.overlay} pointerEvents="none" /> : null}
         </Pressable>
     );
 };

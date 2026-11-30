@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcon } from "../../components/ui/MaterialIcon";
 import { useAppStore } from "../../store/useAppStore";
-import { SPACING, TYPOGRAPHY, BORDER_RADIUS, getSubjectsForStandard, normalizeStudentStandard } from "../../constants";
+import { SPACING, TYPOGRAPHY, BORDER_RADIUS, getSubjectsForStandard, normalizeStudentStandard, formatAdmissionClass } from "../../constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
 
 const PRACTICE_MODES = [
@@ -264,7 +264,7 @@ export default function PracticeScreen() {
                             <View style={styles.subjectContent}>
                                 <Text style={styles.subjectName}>{subject.name}</Text>
                                 <Text style={styles.subjectSubtitle}>
-                                    {subject.code} • Class {studentStandard}
+                                    {subject.code} • {formatAdmissionClass(studentStandard)}
                                 </Text>
                             </View>
                             <View style={styles.subjectArrow}>
