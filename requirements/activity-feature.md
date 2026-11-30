@@ -1,6 +1,6 @@
 # Activity Tracking — Technical Paper
 
-**Status:** Implemented in app code; schema deployed manually to the linked Supabase project.
+**Status:** Superseded for storage by `requirements/progress-report.md` (v2 stores session + section summaries instead of per-question rows). The reasoning below still explains the v1 event-log design.
 **Scope:** The Activity feature — recording every answered question, deriving the 30-day heatmap, recent-answer history, and the progress metrics that share the same source of truth (XP, streak, active days, today's progress, subject performance, mistakes, leaderboard).
 **Primary artefacts:** `supabase/migrations/20261130000000_profile_v1_activity.sql`, `src/lib/activity.ts`, `src/hooks/useProfileStats.ts`, `src/app/profile/activity.tsx`.
 

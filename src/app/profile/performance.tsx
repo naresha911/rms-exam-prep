@@ -1,4 +1,4 @@
-// Performance — subject accuracy and trend, all derived from answer_events.
+// Performance — section accuracy and trend, derived from session summaries.
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -217,9 +217,9 @@ export default function PerformanceScreen() {
                             </View>
                         ) : (
                             <>
-                                <Text style={styles.sectionLabel}>Subjects</Text>
+                                <Text style={styles.sectionLabel}>Sections</Text>
                                 {ranked.map((subject) => (
-                                    <View key={subject.subject_id} style={styles.subjectCard}>
+                                    <View key={subject.key} style={styles.subjectCard}>
                                         <View style={styles.subjectTop}>
                                             <Text style={styles.subjectName}>{subject.name}</Text>
                                             <Text

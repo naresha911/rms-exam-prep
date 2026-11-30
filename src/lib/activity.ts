@@ -1,20 +1,20 @@
 // Server-derived learning activity.
-// All profile metrics come from public.answer_events through these RPCs so
-// practice, mock, and paper answers all feed the same numbers.
+// Practice, mock, and paper sessions each record one session summary plus one
+// row per section; all profile metrics are derived from those summaries.
 import { supabase } from './supabase';
 import type {
-    AnswerEventInput,
     DailyActivity,
     LeaderboardEntry,
     LeaderboardPeriod,
+    LearningSessionSummary,
     ProfileStats,
-    RecentAnswer,
     SubjectStat,
 } from '../types';
 
 /**
- * Session id used as `source_ref` so re-sending the same answer is idempotent.
- * Not a security boundary — just a correlation key. Uses crypto when available.
+ * Session id used as `session_ref` so re-sending the same session is
+ * idempotent. Not a security boundary — just a correlation key. Uses crypto
+ * when available.
  */
 export function createSessionRef(): string {
     const globalCrypto = globalThis.crypto as Crypto | undefined;
@@ -27,64 +27,40 @@ export function createSessionRef(): string {
     });
 }
 
-export async function recordAnswerEvents(events: AnswerEventInput[]) {
-    if (events.length === 0) return { data: { recorded: 0 }, error: null };
-
-    const payload = events.map((event) => ({
-        question_id: event.question_id,
-        selected_options: event.selected_options,
-        source: event.source,
-        source_ref: event.source_ref ?? null,
-    }));
-
-    return supabase.rpc('record_answer_events', { p_events: payload });
+export interface LearningSessionInput {
+    source: 'practice' | 'mock' | 'paper';
+    sessionRef: string;
+    testId?: string | null;
+    paperId?: string | null;
+    paperAttemptId?: string | null;
+    subjectId?: number | null;
+    topicId?: number | null;
+    title?: string | null;
+    durationSeconds?: number | null;
+    /** Required for practice/mock; ignored for paper (server reads its answers). */
+    questions?: { question_id: string; selected_options: string[] }[];
 }
 
 /**
- * Batching queue for answer events.
- *
- * Answers must reach the server even when the cadet abandons a session, so we
- * flush shortly after the first answer instead of waiting for "submit".
- * Failures are retried on the next flush; the `source_ref` unique index makes
- * re-sending safe.
+ * Record a completed (or partially completed) session summary. The server
+ * derives correctness and per-section aggregates, so callers never send
+ * correct/wrong counts.
  */
-const PENDING: AnswerEventInput[] = [];
-const FLUSH_DELAY_MS = 1200;
-let flushTimer: ReturnType<typeof setTimeout> | null = null;
-let inFlight = false;
+export async function recordLearningSession(input: LearningSessionInput) {
+    const payload = {
+        source: input.source,
+        session_ref: input.sessionRef,
+        test_id: input.testId ?? null,
+        paper_id: input.paperId ?? null,
+        paper_attempt_id: input.paperAttemptId ?? null,
+        subject_id: input.subjectId ?? null,
+        topic_id: input.topicId ?? null,
+        title: input.title ?? null,
+        duration_seconds: input.durationSeconds ?? null,
+        questions: input.questions ?? [],
+    };
 
-function scheduleFlush() {
-    if (flushTimer) return;
-    flushTimer = setTimeout(() => {
-        flushTimer = null;
-        void flushAnswerEvents();
-    }, FLUSH_DELAY_MS);
-}
-
-export function queueAnswerEvent(event: AnswerEventInput) {
-    PENDING.push(event);
-    scheduleFlush();
-}
-
-export async function flushAnswerEvents(): Promise<void> {
-    if (inFlight || PENDING.length === 0) return;
-
-    inFlight = true;
-    const batch = PENDING.splice(0, PENDING.length);
-    try {
-        const { error } = await recordAnswerEvents(batch);
-        if (error) {
-            // Keep them for the next attempt rather than losing the answers.
-            PENDING.unshift(...batch);
-            console.warn('Failed to record answers:', error.message);
-        }
-    } catch (cause) {
-        PENDING.unshift(...batch);
-        console.warn('Failed to record answers:', cause);
-    } finally {
-        inFlight = false;
-        if (PENDING.length > 0) scheduleFlush();
-    }
+    return supabase.rpc('record_learning_session', { p_payload: payload });
 }
 
 export async function fetchProfileStats() {
@@ -102,15 +78,14 @@ export async function fetchDailyActivity(days = 30) {
     return { data: (data ?? []) as DailyActivity[], error };
 }
 
-export async function fetchRecentAnswers(options?: {
-    limit?: number;
-    onlyWrong?: boolean;
-}) {
-    const { data, error } = await supabase.rpc('get_my_recent_answers', {
-        p_limit: options?.limit ?? 50,
-        p_only_wrong: options?.onlyWrong ?? false,
-    });
-    return { data: (data ?? []) as RecentAnswer[], error };
+export async function fetchRecentSessions(limit = 20) {
+    const { data, error } = await supabase.rpc('get_my_recent_sessions', { p_limit: limit });
+    return { data: (data ?? []) as LearningSessionSummary[], error };
+}
+
+/** Clears the caller's progress summaries (XP, streak, heatmap, sections, recent tests). */
+export async function resetLearningStats() {
+    return supabase.rpc('reset_my_learning_stats');
 }
 
 export async function fetchLeaderboard(period: LeaderboardPeriod = 'week', limit = 20) {

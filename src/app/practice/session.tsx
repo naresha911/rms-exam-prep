@@ -14,7 +14,7 @@ import { SessionTabs, type SessionTab } from "../../components/test/SessionTabs"
 import { LiveAnalysis } from "../../components/test/LiveAnalysis";
 import { useSessionAnalysis, type AnalysisQuestion } from "../../components/test/useSessionAnalysis";
 import { fetchPracticeQuestions, reportQuestion } from "../../lib/supabase";
-import { flushAnswerEvents, queueAnswerEvent, createSessionRef } from "../../lib/activity";
+import { recordLearningSession, createSessionRef } from "../../lib/activity";
 import { PracticeQuestion } from "../../types";
 import { useAppStore, isAutoShowSolution } from "../../store/useAppStore";
 import { SPACING, TYPOGRAPHY, BORDER_RADIUS, SUBJECTS, getStandardIdFallback } from "../../constants";
@@ -142,7 +142,7 @@ export default function PracticeSessionScreen() {
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
     // option_key per answered question, kept for the live analysis surface
     const [answers, setAnswers] = useState<Record<string, string>>({});
-    // Correlation id for answer_events; practice has no attempt row.
+    // Correlation id for the session summary; practice has no attempt row.
     const [answerRef] = useState(() => createSessionRef());
 
     const questionCount = parseInt(count || "10", 10);
@@ -242,13 +242,6 @@ export default function PracticeSessionScreen() {
         setIsCorrect(correct || false);
         setShowFeedback(true);
         setAnswers((prev) => ({ ...prev, [currentQuestion.id]: selectedOption }));
-        // Record immediately so progress survives leaving practice early.
-        queueAnswerEvent({
-            question_id: currentQuestion.id,
-            selected_options: [selectedOption],
-            source: "practice",
-            source_ref: answerRef,
-        });
 
         if (correct) {
             setCorrectCount((c) => c + 1);
@@ -305,11 +298,28 @@ export default function PracticeSessionScreen() {
         setActiveTab("session");
     };
 
-    const handleFinish = () => {
-        // Flush anything still queued before leaving the session.
-        flushAnswerEvents().catch((cause) => {
-            console.warn("Failed to record practice answers:", cause);
-        });
+    const recordSession = async () => {
+        try {
+            await recordLearningSession({
+                source: "practice",
+                sessionRef: answerRef,
+                subjectId: subjectIdNum,
+                topicId: topicIdNum ?? null,
+                title: subjectName,
+                durationSeconds: elapsedSeconds,
+                questions: questions.map((question) => ({
+                    question_id: question.id,
+                    selected_options: answers[question.id] ? [answers[question.id]] : [],
+                })),
+            });
+        } catch (cause) {
+            console.warn("Failed to record practice session:", cause);
+        }
+    };
+
+    const handleFinish = async () => {
+        // Persist the session summary before leaving.
+        await recordSession();
 
         const subject = allSubjects.find((s) => s.id === subjectIdNum);
         setLastPracticeActivity({
@@ -364,9 +374,12 @@ export default function PracticeSessionScreen() {
             <View style={[styles.header, isTablet ? styles.headerTablet : null]}>
                 <Pressable
                     onPress={() => {
-                        // Don't lose answers recorded just before leaving.
-                        flushAnswerEvents().catch(() => {});
-                        router.back();
+                        // Persist partial progress; the session_ref makes it idempotent.
+                        if (Object.keys(answers).length > 0) {
+                            recordSession().finally(() => router.back());
+                        } else {
+                            router.back();
+                        }
                     }}
                     style={({ pressed }) => [styles.headerBtn, pressed ? styles.headerBtnPressed : null]}
                     accessibilityLabel="Exit practice"

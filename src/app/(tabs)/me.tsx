@@ -1,6 +1,6 @@
 // Profile hub — hero dashboard, today's progress, and account actions.
 // Tab route is `me` (not `profile`) to avoid clashing with `/profile/*` stack screens.
-// Every metric is server-derived from answer_events via useProfileStats.
+// Every metric is server-derived from session summaries via useProfileStats.
 import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -295,9 +295,9 @@ export default function ProfileScreen() {
                             onPress={() => router.push("/profile/leaderboard")}
                         />
                         <MenuItem
-                            icon="calendar_month"
-                            title="Activity"
-                            subtitle="Your practice history"
+                            icon="insights"
+                            title="Progress Report"
+                            subtitle="Section-wise progress and recent tests"
                             value={`${stats?.attempted ?? 0} answered`}
                             onPress={() => router.push("/profile/activity" as Href)}
                             isLast
@@ -309,10 +309,10 @@ export default function ProfileScreen() {
                     <Text style={styles.sectionTitle}>Learning</Text>
                     <View style={styles.menuCard}>
                         <MenuItem
-                            icon="cancel"
+                            icon="warning"
                             tone="error"
-                            title="Mistakes"
-                            subtitle="Questions you got wrong"
+                            title="Weak areas"
+                            subtitle="Sections that need focus"
                             value={`${stats?.wrong ?? 0}`}
                             onPress={() => router.push("/profile/mistakes")}
                         />

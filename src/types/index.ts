@@ -60,7 +60,7 @@ export type StudentStandard = '5' | '8';
 export interface StudentProfile extends Profile {
     target_class: StudentStandard;
     daily_goal: number;
-    /** Derived server-side from answer_events; not persisted locally. */
+    /** Derived server-side from learning_sessions; not persisted locally. */
     xp?: number;
     level?: number;
     streak?: number;
@@ -336,15 +336,6 @@ export interface AttemptAnswer {
     time_spent_seconds: number | null;
 }
 
-// Student Topic Stats
-export interface StudentTopicStats {
-    student_id: string;
-    topic_id: number;
-    questions_attempted: number;
-    questions_correct: number;
-    last_attempted_at: string | null;
-}
-
 // Question Report
 export interface QuestionReport {
     id: string;
@@ -406,7 +397,7 @@ export interface LeaderboardEntry {
 
 export type LeaderboardPeriod = 'week' | 'all';
 
-// Profile progress, derived server-side from answer_events
+// Profile progress, derived server-side from session summaries
 export interface ProfileStats {
     attempted: number;
     correct: number;
@@ -431,7 +422,9 @@ export interface ProfileStats {
 }
 
 export interface SubjectStat {
-    subject_id: number;
+    /** Section key (e.g. "Mathematics", "English"). */
+    key: string;
+    subject_id: number | null;
     name: string;
     attempted: number;
     correct: number;
@@ -447,29 +440,30 @@ export interface DailyActivity {
     correct: number;
 }
 
-export interface RecentAnswer {
-    id: string;
-    question_id: string;
-    subject_id: number | null;
-    subject_name: string;
-    topic_id: number | null;
-    topic_name: string;
-    is_correct: boolean;
-    selected_options: string[];
-    answered_at: string;
-    question_text: string | null;
-    explanation: string | null;
-    correct_answer: string | null;
+/** Per-section result inside a learning session summary. */
+export interface SessionSectionSummary {
+    section_key: string;
+    attempted: number;
+    correct: number;
+    total_questions: number;
+    accuracy: number;
 }
 
-// Answer recorded into answer_events
-export type AnswerSource = 'practice' | 'mock' | 'paper';
-
-export interface AnswerEventInput {
-    question_id: string;
-    selected_options: string[];
-    source: AnswerSource;
-    source_ref?: string | null;
+/** One row per completed practice/mock/paper session (no per-question storage). */
+export interface LearningSessionSummary {
+    id: string;
+    source: 'practice' | 'mock' | 'paper';
+    title: string | null;
+    test_id: string | null;
+    paper_id: string | null;
+    attempted: number;
+    correct: number;
+    total_questions: number;
+    accuracy: number;
+    duration_seconds: number | null;
+    completed_at: string;
+    answered_on: string;
+    sections: SessionSectionSummary[];
 }
 
 // Navigation types

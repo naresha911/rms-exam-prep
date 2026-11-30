@@ -19,7 +19,7 @@ import { SPACING, TYPOGRAPHY, BORDER_RADIUS, getExamStructureForStandard, getSta
 import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
 import { useResponsive } from "../../hooks/useResponsive";
 import { fetchPracticeQuestions, fetchPaperDetails } from "../../lib/supabase";
-import { recordAnswerEvents } from "../../lib/activity";
+import { recordLearningSession, createSessionRef } from "../../lib/activity";
 import { completeTestAttempt, getTestSessionQuestions, startTestAttempt } from "../../lib/tests";
 import { useAppStore, isAutoShowSolution } from "../../store/useAppStore";
 import { trackEvent, trackTestSubmitted, EVENTS } from "../../lib/analytics";
@@ -66,10 +66,14 @@ export default function TestSessionScreen() {
     // Test configuration
     const [questions, setQuestions] = useState<TestQuestion[]>([]);
     const [paperDuration, setPaperDuration] = useState<number | null>(null);
+    const [testTitle, setTestTitle] = useState<string | null>(null);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [answers, setAnswers] = useState<Record<string, string>>({});
     const [flagged, setFlagged] = useState<Set<string>>(new Set());
     const attemptIdRef = useRef<string | null>(null);
+    // Fallback correlation id for speed/full tests that have no attempt row.
+    const fallbackSessionRef = useRef<string>(createSessionRef());
+    const submittingRef = useRef(false);
 
     // Timer
     const [timeRemaining, setTimeRemaining] = useState(() => {
@@ -131,6 +135,7 @@ export default function TestSessionScreen() {
                 if (error) throw error;
                 const duration = test?.duration_minutes || examInfo.durationMinutes;
                 setPaperDuration(duration);
+                setTestTitle(test?.title ?? null);
                 setTimeRemaining(duration * 60);
                 setQuestions(sessionQuestions);
                 const started = await startTestAttempt(selectedTestId);
@@ -246,7 +251,10 @@ export default function TestSessionScreen() {
         }
     };
 
-    const handleSubmitTest = () => {
+    const handleSubmitTest = async () => {
+        if (submittingRef.current) return;
+        submittingRef.current = true;
+
         if (timerRef.current) clearInterval(timerRef.current);
 
         let correct = 0;
@@ -295,17 +303,19 @@ export default function TestSessionScreen() {
             }).catch((cause) => console.warn("Failed to persist mock attempt:", cause));
         }
 
-        // Record every answered question; the attempt id makes this replay-safe.
-        const answeredEvents = questions
-            .filter((q) => answers[q.id])
-            .map((q) => ({
+        // Record the session summary; section aggregates are derived server-side.
+        await recordLearningSession({
+            source: "mock",
+            sessionRef: attemptIdRef.current ?? fallbackSessionRef.current,
+            testId: selectedTestId || null,
+            title: testTitle || sectionName || "Mock Test",
+            durationSeconds,
+            questions: questions.map((q) => ({
                 question_id: q.id,
-                selected_options: [answers[q.id]],
-                source: "mock" as const,
-                source_ref: attemptIdRef.current,
-            }));
-        recordAnswerEvents(answeredEvents).catch((cause) => {
-            console.warn("Failed to record mock answers:", cause);
+                selected_options: answers[q.id] ? [answers[q.id]] : [],
+            })),
+        }).catch((cause) => {
+            console.warn("Failed to record mock session:", cause);
         });
 
         router.replace({

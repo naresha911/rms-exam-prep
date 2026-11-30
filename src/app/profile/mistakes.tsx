@@ -1,17 +1,31 @@
-// Mistakes — recent wrong answers from answer_events, grouped by subject.
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+// Weak areas — sections with the lowest accuracy, derived from session summaries.
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcon } from "../../components/ui/MaterialIcon";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { StatTile } from "../../components/profile/StatTile";
-import { LatexText } from "../../components/questions/LatexText";
-import { fetchRecentAnswers } from "../../lib/activity";
-import { useAppStore } from "../../store/useAppStore";
+import { useProfileStats } from "../../hooks/useProfileStats";
 import { SPACING, TYPOGRAPHY, BORDER_RADIUS } from "../../constants";
 import { layout, useColors, useThemedStyles, type ColorPalette } from "../../theme";
-import type { RecentAnswer } from "../../types";
+import type { SubjectStat } from "../../types";
+
+function accuracyColor(colors: ColorPalette, accuracy: number): string {
+    if (accuracy >= 80) return colors.success;
+    if (accuracy >= 60) return colors.primary;
+    if (accuracy >= 40) return colors.warning;
+    return colors.error;
+}
+
+function trendLabel(section: SubjectStat): string {
+    if (section.recent_accuracy == null || section.prior_accuracy == null) {
+        return "Not enough data yet";
+    }
+    const delta = section.recent_accuracy - section.prior_accuracy;
+    if (delta >= 5) return `+${delta}% this week`;
+    if (delta <= -5) return `${delta}% this week`;
+    return "Steady this week";
+}
 
 function createStyles(colors: ColorPalette) {
     return {
@@ -38,6 +52,7 @@ function createStyles(colors: ColorPalette) {
             fontFamily: TYPOGRAPHY.fontFamily.medium,
             fontSize: TYPOGRAPHY.fontSize.xs,
             color: colors.onSurfaceVariant,
+            marginLeft: SPACING[1],
         },
         card: {
             backgroundColor: colors.surfaceContainerLowest,
@@ -45,118 +60,77 @@ function createStyles(colors: ColorPalette) {
             borderWidth: 1,
             borderColor: colors.outlineVariant,
             padding: SPACING[4],
-            gap: SPACING[3],
+            gap: SPACING[2],
         },
-        tagRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
-        tag: {
-            paddingHorizontal: SPACING[2],
-            paddingVertical: 3,
-            borderRadius: BORDER_RADIUS.full,
-            backgroundColor: colors.errorLight,
-        },
-        tagText: {
+        cardTop: { flexDirection: "row" as const, alignItems: "center" as const, gap: SPACING[2] },
+        sectionName: {
+            flex: 1,
             fontFamily: TYPOGRAPHY.fontFamily.semibold,
-            fontSize: TYPOGRAPHY.fontSize.xs,
+            fontSize: TYPOGRAPHY.fontSize.base,
             fontWeight: TYPOGRAPHY.fontWeight.semibold,
-            color: colors.error,
+            color: colors.onSurface,
         },
-        when: {
+        accuracy: {
+            fontFamily: TYPOGRAPHY.fontFamily.bold,
+            fontSize: TYPOGRAPHY.fontSize.base,
+            fontWeight: TYPOGRAPHY.fontWeight.bold,
+        },
+        track: {
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: colors.surfaceContainer,
+            overflow: "hidden" as const,
+        },
+        fill: { height: "100%" as const, borderRadius: 4 },
+        cardMetaRow: {
+            flexDirection: "row" as const,
+            alignItems: "center" as const,
+            justifyContent: "space-between" as const,
+        },
+        cardMeta: {
             fontFamily: TYPOGRAPHY.fontFamily.regular,
             fontSize: TYPOGRAPHY.fontSize.xs,
             color: colors.onSurfaceVariant,
         },
-        answers: { gap: SPACING[2] },
-        answerBox: {
+        practiseButton: {
+            marginTop: SPACING[1],
             flexDirection: "row" as const,
             alignItems: "center" as const,
-            gap: SPACING[2],
-            padding: SPACING[3],
+            justifyContent: "center" as const,
+            gap: SPACING[1],
+            paddingVertical: SPACING[2],
             borderRadius: BORDER_RADIUS.lg,
-            borderWidth: 1,
+            backgroundColor: colors.primaryFixed,
         },
-        wrongBox: { backgroundColor: colors.errorLight, borderColor: colors.error },
-        rightBox: { backgroundColor: colors.successLight, borderColor: colors.success },
-        answerBody: { flex: 1, minWidth: 0 },
-        answerCaption: {
-            fontFamily: TYPOGRAPHY.fontFamily.semibold,
-            fontSize: TYPOGRAPHY.fontSize.xs,
-            fontWeight: TYPOGRAPHY.fontWeight.semibold,
-        },
-        wrongCaption: { color: colors.error },
-        rightCaption: { color: colors.success },
-        answerText: {
-            marginTop: 2,
-            fontFamily: TYPOGRAPHY.fontFamily.medium,
-            fontSize: TYPOGRAPHY.fontSize.sm,
-            color: colors.onSurface,
-        },
-        expandButton: { paddingVertical: SPACING[1] },
-        expandLabel: {
+        practiseText: {
             fontFamily: TYPOGRAPHY.fontFamily.semibold,
             fontSize: TYPOGRAPHY.fontSize.sm,
             fontWeight: TYPOGRAPHY.fontWeight.semibold,
             color: colors.primary,
         },
-        explanation: {
-            padding: SPACING[3],
-            backgroundColor: colors.infoLight,
-            borderRadius: BORDER_RADIUS.lg,
-        },
-        explanationTitle: {
-            fontFamily: TYPOGRAPHY.fontFamily.semibold,
-            fontSize: TYPOGRAPHY.fontSize.xs,
-            fontWeight: TYPOGRAPHY.fontWeight.semibold,
-            color: colors.info,
-            marginBottom: 4,
-        },
         loadingWrap: { paddingVertical: 48, alignItems: "center" as const },
     };
 }
 
-function formatWhen(iso: string): string {
-    const date = new Date(iso);
-    const diffDays = Math.floor((Date.now() - date.getTime()) / 86400000);
-    if (diffDays <= 0) return "Today";
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays} days ago`;
-    return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-}
-
-export default function MistakesScreen() {
+export default function WeakAreasScreen() {
     const router = useRouter();
     const styles = useThemedStyles(createStyles);
     const colors = useColors();
-    const isAuthenticated = useAppStore((state) => state.isAuthenticated);
+    const { subjects, loading, refreshing, refresh } = useProfileStats();
 
-    const [mistakes, setMistakes] = useState<RecentAnswer[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [expandedId, setExpandedId] = useState<string | null>(null);
+    const weak = [...subjects]
+        .filter((section) => section.attempted > 0)
+        .sort((a, b) => a.accuracy - b.accuracy);
+    const focusCount = weak.filter((section) => section.accuracy < 60).length;
+    const lowest = weak[0]?.accuracy ?? 0;
 
-    const load = useCallback(async () => {
-        if (!isAuthenticated) {
-            setLoading(false);
-            setRefreshing(false);
-            return;
+    const practise = (section: SubjectStat) => {
+        if (section.subject_id != null) {
+            router.push(`/practice/session?subjectId=${section.subject_id}&count=10`);
+        } else {
+            router.push("/(tabs)/practice");
         }
-        try {
-            const { data, error } = await fetchRecentAnswers({ limit: 60, onlyWrong: true });
-            if (!error) setMistakes(data);
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    }, [isAuthenticated]);
-
-    useEffect(() => {
-        setLoading(true);
-        load();
-    }, [load]);
-
-    const subjectCount = useMemo(
-        () => new Set(mistakes.map((mistake) => mistake.subject_name)).size,
-        [mistakes]
-    );
+    };
 
     return (
         <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -169,17 +143,17 @@ export default function MistakesScreen() {
                 >
                     <MaterialIcon name="arrow_back" size={22} color={colors.onSurface} />
                 </Pressable>
-                <Text style={styles.headerTitle}>Mistakes</Text>
+                <Text style={styles.headerTitle}>Weak areas</Text>
             </View>
 
-            {loading ? (
+            {loading && weak.length === 0 ? (
                 <View style={styles.loadingWrap}>
-                    <ActivityIndicator color={colors.primary} />
+                    <Text style={styles.intro}>Loading your sections…</Text>
                 </View>
-            ) : mistakes.length === 0 ? (
+            ) : weak.length === 0 ? (
                 <EmptyState
-                    title="No mistakes yet"
-                    description="Questions you get wrong in practice, mocks, or papers will appear here so you can review them."
+                    title="Nothing to work on yet"
+                    description="Answer questions in practice, a mock test, or a paper and your weakest sections will show up here."
                     mascot="celebrating"
                     actionLabel="Start practising"
                     onAction={() => router.push("/(tabs)/practice")}
@@ -191,92 +165,68 @@ export default function MistakesScreen() {
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
-                            onRefresh={() => {
-                                setRefreshing(true);
-                                load();
-                            }}
+                            onRefresh={refresh}
                             tintColor={colors.primary}
                             colors={[colors.primary]}
                         />
                     }
                 >
                     <View style={styles.statRow}>
-                        <StatTile icon="cancel" tone="streak" value={`${mistakes.length}`} label="Wrong answers" />
-                        <StatTile icon="menu_book" value={`${subjectCount}`} label="Subjects" />
+                        <StatTile
+                            icon="warning"
+                            tone="streak"
+                            value={`${focusCount}`}
+                            label="Below 60%"
+                        />
+                        <StatTile
+                            icon="trending_down"
+                            value={`${lowest}%`}
+                            label="Lowest accuracy"
+                        />
                     </View>
                     <Text style={styles.intro}>
-                        Review what went wrong — understanding each mistake is the fastest way to improve.
+                        Sections are ordered by accuracy. A little focused practice moves you up fastest.
                     </Text>
 
-                    {mistakes.map((item) => {
-                        const isExpanded = expandedId === item.id;
-                        const selectedLabel = item.selected_options?.[0]?.toUpperCase() ?? "Not answered";
-
+                    {weak.map((section) => {
+                        const tone = accuracyColor(colors, section.accuracy);
                         return (
-                            <View key={item.id} style={styles.card}>
-                                <View style={styles.tagRow}>
-                                    <View style={styles.tag}>
-                                        <Text style={styles.tagText}>{item.subject_name}</Text>
-                                    </View>
-                                    <Text style={styles.when}>{formatWhen(item.answered_at)}</Text>
+                            <View key={section.key} style={styles.card}>
+                                <View style={styles.cardTop}>
+                                    <Text style={styles.sectionName}>{section.name}</Text>
+                                    <Text style={[styles.accuracy, { color: tone }]}>
+                                        {section.accuracy}%
+                                    </Text>
                                 </View>
-
-                                <LatexText
-                                    content={item.question_text || "Question text unavailable"}
-                                    color={colors.onSurface}
-                                    fontSize={TYPOGRAPHY.fontSize.base}
-                                    fontWeight="600"
-                                />
-
-                                <View style={styles.answers}>
-                                    <View style={[styles.answerBox, styles.wrongBox]}>
-                                        <MaterialIcon name="cancel" size={16} color={colors.error} filled />
-                                        <View style={styles.answerBody}>
-                                            <Text style={[styles.answerCaption, styles.wrongCaption]}>
-                                                Your answer
-                                            </Text>
-                                            <Text style={styles.answerText}>{selectedLabel}</Text>
-                                        </View>
-                                    </View>
-                                    <View style={[styles.answerBox, styles.rightBox]}>
-                                        <MaterialIcon name="check_circle" size={16} color={colors.success} filled />
-                                        <View style={styles.answerBody}>
-                                            <Text style={[styles.answerCaption, styles.rightCaption]}>
-                                                Correct answer
-                                            </Text>
-                                            <Text style={styles.answerText}>
-                                                {(item.correct_answer || "Unavailable").toUpperCase()}
-                                            </Text>
-                                        </View>
-                                    </View>
+                                <View style={styles.track}>
+                                    <View
+                                        style={[
+                                            styles.fill,
+                                            {
+                                                width: `${Math.min(section.accuracy, 100)}%`,
+                                                backgroundColor: tone,
+                                            },
+                                        ]}
+                                    />
                                 </View>
-
-                                {item.explanation ? (
-                                    <>
-                                        <Pressable
-                                            onPress={() => setExpandedId(isExpanded ? null : item.id)}
-                                            style={({ pressed }) => [styles.expandButton, pressed ? layout.pressed : null]}
-                                            accessibilityRole="button"
-                                        >
-                                            <Text style={styles.expandLabel}>
-                                                {isExpanded ? "Hide explanation" : "Show explanation"}
-                                            </Text>
-                                        </Pressable>
-                                        {isExpanded ? (
-                                            <View style={styles.explanation}>
-                                                <Text style={styles.explanationTitle}>
-                                                    Why this is the correct answer
-                                                </Text>
-                                                <LatexText
-                                                    content={item.explanation}
-                                                    color={colors.onSurfaceVariant}
-                                                    fontSize={TYPOGRAPHY.fontSize.sm}
-                                                    lineHeight={20}
-                                                />
-                                            </View>
-                                        ) : null}
-                                    </>
-                                ) : null}
+                                <View style={styles.cardMetaRow}>
+                                    <Text style={styles.cardMeta}>
+                                        {section.correct}/{section.attempted} correct
+                                    </Text>
+                                    <Text style={styles.cardMeta}>{trendLabel(section)}</Text>
+                                </View>
+                                <Pressable
+                                    onPress={() => practise(section)}
+                                    style={({ pressed }) => [
+                                        styles.practiseButton,
+                                        pressed ? layout.pressed : null,
+                                    ]}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Practise ${section.name}`}
+                                >
+                                    <Text style={styles.practiseText}>Practise this section</Text>
+                                    <MaterialIcon name="arrow_forward" size={16} color={colors.primary} />
+                                </Pressable>
                             </View>
                         );
                     })}
