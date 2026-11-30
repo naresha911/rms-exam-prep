@@ -1,4 +1,4 @@
-// Target Class Selection Screen — Step 1 of 2.
+// Target Class Selection Screen — final onboarding step.
 // Per Stitch: progress header, mascot, BentoSelectCard options, sticky CTA.
 
 import { View, Text, Platform } from "react-native";
@@ -94,7 +94,7 @@ export default function TargetClassScreen() {
     const router = useRouter();
     const styles = useThemedStyles(createStyles);
     const colors = useColors();
-    const { onboardingData, setOnboardingData } = useAppStore();
+    const { onboardingData, setOnboardingData, setOnboardingComplete } = useAppStore();
 
     const handleSelect = (targetClass: StudentStandard) => {
         setOnboardingData({ targetClass });
@@ -102,7 +102,8 @@ export default function TargetClassScreen() {
 
     const handleContinue = () => {
         if (onboardingData.targetClass) {
-            router.push("/(onboarding)/goal");
+            setOnboardingComplete(true);
+            router.replace("/(auth)/sign-up");
         }
     };
 

@@ -41,16 +41,8 @@ function createStyles(colors: ColorPalette) {
             height: 6,
             borderRadius: 3,
         },
-        segmentShort: {
-            width: 8,
-            height: 6,
-            borderRadius: 3,
-        },
         segmentActive: {
             backgroundColor: colors.primary,
-        },
-        segmentInactive: {
-            backgroundColor: colors.surfaceVariant,
         },
     };
 }
@@ -61,10 +53,9 @@ export default function OnboardingLayout() {
     const styles = useThemedStyles(createStyles);
     const colors = useColors();
 
-    // Determine active step (1=target-class, 2=goal)
+    // Determine active step (1=target-class)
     const getActiveStep = (): number => {
         if (pathname.includes("target-class")) return 1;
-        if (pathname.includes("goal")) return 2;
         return 0;
     };
 
@@ -73,8 +64,6 @@ export default function OnboardingLayout() {
     const handleBack = () => {
         if (activeStep === 1) {
             router.push("/(onboarding)/welcome");
-        } else if (activeStep === 2) {
-            router.push("/(onboarding)/target-class");
         }
     };
 
@@ -97,18 +86,7 @@ export default function OnboardingLayout() {
                     </Pressable>
 
                     <View style={[layout.row, styles.progressSegments]}>
-                        <View
-                            style={[
-                                styles.segment,
-                                activeStep >= 1 ? styles.segmentActive : styles.segmentInactive,
-                            ]}
-                        />
-                        <View
-                            style={[
-                                styles.segmentShort,
-                                activeStep >= 2 ? styles.segmentActive : styles.segmentInactive,
-                            ]}
-                        />
+                        <View style={[styles.segment, styles.segmentActive]} />
                     </View>
 
                     <View style={styles.spacer} />
